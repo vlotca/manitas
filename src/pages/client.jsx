@@ -1,0 +1,202 @@
+import { useState } from 'react'
+import { api } from '../api'
+import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, catNombre, catIcono, grupoDeZona } from '../config'
+import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, StatusBadge } from '../ui'
+import { ZoneSelect } from './auth'
+import { JobRow } from './jobs'
+
+export function ClientHome() {
+  const { me } = useSession()
+  const jobs = useLoad(() => api.listMyJobs(), [], 15000)
+  const activos = (jobs.data || []).filter((j) => ['pendiente', 'abierta', 'aceptado'].includes(j.status))
+  return (
+    <>
+      <Header title={`Hola, ${me.name.split(' ')[0]}`} />
+      <main>
+        <button className="urgent-cta" onClick={() => go('/urgencia')}>
+          <span className="big">🚨 URGENCIA</span>
+          <span>Fuga, apagón, cerradura… Aviso a los profesionales cercanos disponibles ahora</span>
+        </button>
+
+        <h2>¿Qué necesitas?</h2>
+        <div className="cats">
+          {CATEGORIAS.map((c) => (
+            <button key={c.id} className="cat" onClick={() => go(`/pros?cat=${c.id}`)}>
+              <span className="ico">{c.icono}</span>
+              {c.nombre}
+            </button>
+          ))}
+        </div>
+
+        {activos.length > 0 && (
+          <>
+            <h2>Tus trabajos en curso</h2>
+            {activos.map((j) => <JobRow key={j.id} j={j} />)}
+          </>
+        )}
+      </main>
+    </>
+  )
+}
+
+export function ProList({ query }) {
+  const { me } = useSession()
+  const [cat, setCat] = useState(query.get('cat') || '')
+  const [zone, setZone] = useState(me.zone || '')
+  const pros = useLoad(() => api.listPros({ category: cat, zone }), [cat, zone])
+  return (
+    <>
+      <Header title={cat ? catNombre(cat) : 'Profesionales'} back />
+      <main>
+        <div className="filters">
+          <select value={cat} onChange={(e) => setCat(e.target.value)}>
+            <option value="">Todos los oficios</option>
+            {CATEGORIAS.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+          <ZoneSelect value={zone} onChange={setZone} placeholder="Todas las zonas" />
+        </div>
+        {zone && <p className="muted small">Mostrando zona «{grupoDeZona(zone)}»</p>}
+        {pros.loading && <Loading />}
+        {pros.data?.length === 0 && <p className="muted center pad">No hay profesionales en esta zona todavía. Prueba otra zona o usa URGENCIA.</p>}
+        {pros.data?.map((p) => <ProCard key={p.id} p={p} />)}
+      </main>
+    </>
+  )
+}
+
+export function ProCard({ p }) {
+  return (
+    <div className="card pro" onClick={() => go(`/pro/${p.id}`)}>
+      <div className="avatar">{p.photos?.[0] ? <img src={p.photos[0]} alt="" /> : p.name[0]}</div>
+      <div className="grow">
+        <b>{p.name}</b>
+        <div><Stars value={p.rating} count={p.reviews_count} /></div>
+        <div className="small muted">📍 {p.zone} · {p.trades.map(catIcono).join(' ')}</div>
+      </div>
+      {p.available && <span className="dot" title="Disponible" />}
+    </div>
+  )
+}
+
+export function ProProfile({ id }) {
+  const { me } = useSession()
+  const p = useLoad(() => api.getProfile(id), [id])
+  const reviews = useLoad(() => api.listReviews(id), [id])
+  if (!p.data) return <><Header title="" back />{p.loading ? <Loading /> : <p className="pad">No encontrado</p>}</>
+  const x = p.data
+  return (
+    <>
+      <Header title={x.name} back />
+      <main>
+        <div className="card">
+          <div className="pro">
+            <div className="avatar lg">{x.name[0]}</div>
+            <div className="grow">
+              <b>{x.name}</b>
+              <div><Stars value={x.rating} count={x.reviews_count} /></div>
+              <div className="small muted">📍 {x.zone}{x.available ? ' · 🟢 Disponible' : ''}</div>
+            </div>
+          </div>
+          <div className="tags">{x.trades.map((t) => <span key={t} className="tag">{catIcono(t)} {catNombre(t)}</span>)}</div>
+          {x.bio && <p>{x.bio}</p>}
+        </div>
+        {x.photos?.length > 0 && (<><h2>Trabajos realizados</h2><Gallery photos={x.photos} /></>)}
+        <h2>Valoraciones</h2>
+        {reviews.data?.length === 0 && <p className="muted">Aún sin valoraciones.</p>}
+        {reviews.data?.map((r) => (
+          <div key={r.id} className="card review">
+            <Stars value={r.stars} /> <span className="small muted">· {r.from_name}</span>
+            {r.comment && <p>{r.comment}</p>}
+          </div>
+        ))}
+        {me.role === 'cliente' && (
+          <div className="sticky-cta">
+            <button className="btn primary" onClick={() => go(`/nuevo/${x.id}`)}>Enviar solicitud a {x.name.split(' ')[0]}</button>
+          </div>
+        )}
+      </main>
+    </>
+  )
+}
+
+export function NewJob({ proId, urgent }) {
+  const { me } = useSession()
+  const pro = useLoad(() => (proId ? api.getProfile(proId) : null), [proId])
+  const [f, setF] = useState({ category: '', description: '', zone: me.zone || '', urgency: 'semana', photos: [] })
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
+  const cats = pro.data ? CATEGORIAS.filter((c) => pro.data.trades.includes(c.id)) : CATEGORIAS
+  const price = urgent && f.category ? PRECIO_URGENCIA[f.category] : null
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    setErr('')
+    try {
+      const j = await api.createJob({
+        type: urgent ? 'urgencia' : 'directa',
+        pro_id: urgent ? null : proId,
+        category: f.category,
+        description: f.description,
+        zone: f.zone,
+        urgency: urgent ? 'urgente' : f.urgency,
+        photos: f.photos,
+        price,
+      })
+      go(`/trabajo/${j.id}`)
+    } catch (e) {
+      setErr(e.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <Header title={urgent ? '🚨 Urgencia' : `Solicitud a ${pro.data?.name?.split(' ')[0] || ''}`} back />
+      <main>
+        {urgent ? (
+          <p className="muted small">Avisamos a los profesionales disponibles de tu zona. El primero que acepta va para allá.</p>
+        ) : (
+          <p className="muted small">Solo este profesional recibirá tu solicitud. Si la rechaza, podrás enviarla a otro.</p>
+        )}
+        <form className="form" onSubmit={submit}>
+          <label>Tipo de trabajo
+            <div className="cats sm">
+              {cats.map((c) => (
+                <button type="button" key={c.id} className={'cat ' + (f.category === c.id ? 'on' : '')} onClick={() => set('category')(c.id)}>
+                  <span className="ico">{c.icono}</span>{c.nombre}
+                </button>
+              ))}
+            </div>
+          </label>
+          <label>¿Qué pasa? Cuéntalo con detalle
+            <textarea rows={4} value={f.description} onChange={set('description')} required placeholder="Ej.: pierde agua el latiguillo del lavabo, el suelo está mojado…" />
+          </label>
+          <label>Fotos (ayudan mucho)<PhotoPicker photos={f.photos} setPhotos={set('photos')} /></label>
+          <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>
+          {!urgent && (
+            <label>¿Para cuándo?
+              <div className="seg">
+                {URGENCIA.map((u) => (
+                  <button type="button" key={u.id} className={f.urgency === u.id ? 'on' : ''} onClick={() => set('urgency')(u.id)}>{u.nombre}</button>
+                ))}
+              </div>
+            </label>
+          )}
+          {urgent && price && (
+            <div className="price">
+              <span>Precio de salida</span>
+              <b>{price} €</b>
+              <small>{TEXTO_PRECIO_URGENCIA}</small>
+            </div>
+          )}
+          {err && <p className="error">{err}</p>}
+          <button className={'btn ' + (urgent ? 'danger' : 'primary')} disabled={busy || !f.category}>
+            {busy ? 'Enviando…' : urgent ? 'Pedir profesional ya' : 'Enviar solicitud'}
+          </button>
+        </form>
+      </main>
+    </>
+  )
+}
