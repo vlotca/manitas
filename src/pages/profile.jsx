@@ -3,6 +3,7 @@ import { api } from '../api'
 import { CATEGORIAS, ZONAS, textoCobro, zonasDe } from '../config'
 import { Header, PhotoPicker, Stars, useSession, go } from '../ui'
 import { ZoneSelect } from './auth'
+import { MfaSettings } from './mfa'
 
 export function MyProfile() {
   const { me, refresh } = useSession()
@@ -89,6 +90,7 @@ export function MyProfile() {
           <button className="btn primary">{msg || 'Guardar'}</button>
         </form>
 
+        <MfaSettings />
         <button className="btn" onClick={logout}>Cerrar sesión</button>
         <a className="btn link" href="#/legal">Privacidad y condiciones</a>
         <button className="btn link danger-link" onClick={borrar}>Borrar mi cuenta</button>

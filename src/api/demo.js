@@ -104,6 +104,9 @@ export const demo = {
     save(d)
     localStorage.removeItem(SESSION)
   },
+  async mfaStatus() {
+    return { enabled: false, unsupported: true }
+  },
   async getContact(jobId) {
     const d = load()
     const j = d.jobs.find((x) => x.id === jobId)

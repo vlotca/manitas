@@ -23,6 +23,8 @@ export function makeSupabaseApi(url, key) {
       const { data } = await sb.auth.getSession()
       const id = data.session?.user?.id
       if (!id) return null
+      const aal = ok(await sb.auth.mfa.getAuthenticatorAssuranceLevel())
+      if (aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') return { needsMfa: true }
       const me = ok(await sb.rpc('my_profile'))[0]
       if (!me) return null
       const r = ok(await sb.from('profiles_rated').select('rating, reviews_count').eq('id', id).maybeSingle())
@@ -37,6 +39,26 @@ export function makeSupabaseApi(url, key) {
     async deleteAccount() {
       ok(await sb.rpc('delete_my_account'))
       await sb.auth.signOut()
+    },
+    // ─── Verificación en 2 pasos (TOTP) ───
+    async mfaStatus() {
+      const f = ok(await sb.auth.mfa.listFactors())
+      return { enabled: f.totp.length > 0, factorId: f.totp[0]?.id }
+    },
+    async mfaEnroll() {
+      const f = ok(await sb.auth.mfa.listFactors())
+      for (const x of f.all.filter((x) => x.status === 'unverified')) await sb.auth.mfa.unenroll({ factorId: x.id })
+      const d = ok(await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Manitas ' + Date.now() }))
+      return { factorId: d.id, qr: d.totp.qr_code, secret: d.totp.secret }
+    },
+    async mfaVerify(factorId, code) {
+      if (!factorId) factorId = ok(await sb.auth.mfa.listFactors()).totp[0]?.id
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: code.trim() })
+      if (error) throw new Error(/invalid|expired/i.test(error.message) ? 'Código incorrecto o caducado' : error.message)
+    },
+    async mfaDisable(factorId) {
+      ok(await sb.auth.mfa.unenroll({ factorId }))
+      await sb.auth.refreshSession()
     },
     async getContact(jobId) {
       return ok(await sb.rpc('job_contact', { job: jobId }))

@@ -3,6 +3,7 @@ import { api } from './api'
 import { SessionCtx, useRoute, Loading } from './ui'
 import { Login, NewPassword } from './pages/auth'
 import { Legal } from './pages/legal'
+import { MfaChallenge } from './pages/mfa'
 import { ClientHome, ProList, ProProfile, NewJob } from './pages/client'
 import { ProHome } from './pages/pro'
 import { Jobs, JobDetail } from './pages/jobs'
@@ -30,6 +31,7 @@ export default function App() {
 
   if (path === '/legal') return <div className="page"><Legal /></div>
   if (me === undefined) return <Loading />
+  if (me?.needsMfa) return <MfaChallenge onDone={refresh} />
   if (recovery && me) return <NewPassword onDone={() => { setRecovery(false); location.hash = '/' }} />
   if (!me) return <Login onDone={refresh} />
 
