@@ -177,3 +177,11 @@ insert into storage.buckets (id, name, public) values ('fotos', 'fotos', true)
 drop policy if exists "subir mis fotos" on storage.objects;
 create policy "subir mis fotos" on storage.objects for insert to authenticated
   with check (bucket_id = 'fotos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ─── Permisos de la API (los proyectos nuevos de Supabase no los dan por defecto) ───
+grant usage on schema public to anon, authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert on public.jobs, public.messages, public.reviews to authenticated;
+grant select on public.profiles_rated to authenticated;
+grant execute on function public.respond_job(uuid, boolean), public.accept_urgencia(uuid),
+  public.set_job_status(uuid, text), public.is_pro(), public.is_party(uuid) to authenticated;
