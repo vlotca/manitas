@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
-import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, catNombre, catIcono, lugar, zonasDe } from '../config'
+import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe } from '../config'
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
@@ -235,8 +235,9 @@ export function NewJob({ proId, urgent, query }) {
           )}
           {urgent && price && (
             <div className="price">
-              <span>Primera hora, todo incluido</span>
-              <b>{price} €</b>
+              <span>Primera hora</span>
+              <b>{price} € + IVA</b>
+              <small>{conIva(price)} € con IVA</small>
               <small>{TEXTO_PRECIO_URGENCIA}</small>
             </div>
           )}

@@ -59,7 +59,7 @@ export function ProHome() {
             {urg.data?.map((j) => (
               <div key={j.id} className="urg-wrap">
                 <JobRow j={j} />
-                <div className="urg-price">{catNombre(j.category)} · <b>{j.price} €</b> primera hora, todo incluido</div>
+                <div className="urg-price">{catNombre(j.category)} · <b>{j.price} € + IVA</b> primera hora</div>
               </div>
             ))}
           </>

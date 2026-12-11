@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, HORAS_OFERTA, MINUTOS_URGENCIA, lugar } from '../config'
+import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, HORAS_OFERTA, MINUTOS_URGENCIA, lugar } from '../config'
 import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading, Avatar, Verified, ReportBlock } from '../ui'
 
 export function JobRow({ j, badge }) {
@@ -98,7 +98,7 @@ export function JobDetail({ id }) {
               <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address.data + ', ' + (j.town || '') + ', Madrid')} target="_blank" rel="noreferrer">Ver en mapa</a>
             </div>
           ) : !isClient && <div className="small muted">🏠 La dirección exacta aparece al aceptar el trabajo.</div>}
-          {j.price && <div className="price sm"><span>Primera hora, todo incluido</span><b>{j.price} €</b><small>{TEXTO_PRECIO_URGENCIA}</small></div>}
+          {j.price && <div className="price sm"><span>Primera hora</span><b>{j.price} € + IVA</b><small>{conIva(j.price)} € con IVA</small><small>{TEXTO_PRECIO_URGENCIA}</small></div>}
         </div>
 
         {/* Cliente: a quién se ha enviado */}
