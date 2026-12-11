@@ -175,6 +175,7 @@ export function NewJob({ proId, urgent, query }) {
       if (!dir) throw new Error('Elige tu dirección de la lista y pon el número.')
       if (!f.disponible.trim()) throw new Error(urgent ? 'Indica cuándo estás disponible.' : 'Elige qué días puede pasar el profesional.')
       const { zone, town, address } = dir
+      const aprox = dir.aprox || (dir.data ? direccionDe(dir.data)?.aprox : '') || ''
       if (!me.phone) {
         if (!/^[+\d][\d\s]{8,}$/.test(f.phone.trim())) throw new Error('Pon un teléfono válido para que el profesional pueda llamarte.')
         await api.updateProfile({ phone: f.phone.trim() })
@@ -192,6 +193,7 @@ export function NewJob({ proId, urgent, query }) {
           photos: f.photos,
           price,
           address,
+          aprox,
           disponible: f.disponible.trim(),
         },
         proId,

@@ -158,11 +158,13 @@ export function makeSupabaseApi(url, key) {
     },
 
     // ─── Trabajos y ofertas ───
-    async createJob({ address, ...job }, target) {
+    async createJob({ address, aprox, ...job }, target) {
       const client_id = await uidNow()
       const status = job.type === 'urgencia' ? 'abierta' : 'pendiente'
       const j = ok(await sb.from('jobs').insert({ ...job, pro_id: null, client_id, status }).select().single())
-      ok(await sb.from('job_address').insert({ job_id: j.id, address }))
+      const r = await sb.from('job_address').insert({ job_id: j.id, address, ...(aprox ? { aprox } : {}) })
+      // Por si aún no se ha ejecutado 020_direccion_verificados.sql
+      ok(r.error && /aprox/.test(r.error.message) ? await sb.from('job_address').insert({ job_id: j.id, address }) : r)
       if (j.type === 'directa') {
         try {
           await api.sendOffers(j.id, target || null)

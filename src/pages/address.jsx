@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { sugerencias } from '../lib/geo'
 import { ZoneSelect } from './auth'
-import { ZONAS, zonaPorCP } from '../config'
+import { ZONAS, zonaPorCP, nombreZona } from '../config'
 
 export const textoDireccion = (d) =>
   !d ? '' : d.manual ? d.address : `${d.calle} ${d.numero}${d.piso ? ', ' + d.piso : ''}, ${[d.cp, d.town].filter(Boolean).join(' ')}`
+// Calle y localidad sin número ni piso (lo que ve un profesional no verificado antes de aceptar)
+export const textoAprox = (d) =>
+  !d ? '' : d.manual ? [d.town, nombreZona(d.zone)].filter(Boolean).join(', ') : `${d.calle}, ${[d.cp, d.town].filter(Boolean).join(' ')}`
 // Datos de una dirección guardada → lo que necesita la solicitud
-export const direccionDe = (d) => (d && (d.manual ? d.address && d.zone : d.calle && d.numero && d.zone) ? { address: textoDireccion(d), zone: d.zone, town: d.town || '', data: d } : null)
+export const direccionDe = (d) => (d && (d.manual ? d.address && d.zone : d.calle && d.numero && d.zone) ? { address: textoDireccion(d), aprox: textoAprox(d), zone: d.zone, town: d.town || '', data: d } : null)
 
 // Dirección con autocompletado: se escribe, se elige la calle de la lista y se añade número y piso.
 // initial: dirección guardada (perfil). onChange({ address, zone, town, data }) cuando está completa, o null.

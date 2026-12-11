@@ -51,6 +51,8 @@ export function JobDetail({ id }) {
   const otherId = j && (isClient ? j.pro_id : j.client_id)
   const other = useLoad(() => (otherId ? api.getProfile(otherId) : null), [otherId])
   const contactable = j && ['aceptado', 'terminado'].includes(j.status)
+  // Profesional no verificado antes de aceptar: solo ve calle y localidad
+  const dirParcial = j && !isClient && j.pro_id !== me.id && me.verif_status !== 'verificado'
   const address = useLoad(() => (j ? api.getAddress(j.id) : null), [j?.id, j?.status])
   const ausencias = useLoad(() => (j && j.client_id !== me.id ? api.ausenciasCliente(j.id) : null), [j?.id])
   const phone = useLoad(() => (contactable ? api.getContact(j.id) : null), [contactable, j?.id])
@@ -99,6 +101,7 @@ export function JobDetail({ id }) {
           {address.data ? (
             <div className="small">🏠 <b>{address.data}</b>{' '}
               <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address.data + ', España')} target="_blank" rel="noreferrer">Ver en mapa</a>
+              {dirParcial && <div className="muted">El número y el piso se ven al aceptar. Los profesionales verificados ven la dirección completa desde el principio.</div>}
             </div>
           ) : null}
           {j.price && <div className="price sm"><span>Primera hora</span><b>{j.price} € + IVA</b><small>{conIva(j.price)} € con IVA</small><small>{TEXTO_PRECIO_URGENCIA}</small></div>}
@@ -204,7 +207,7 @@ export function JobDetail({ id }) {
               {URGENCIA.find((u) => u.id === j.urgency)?.horas > 0 && j.type !== 'urgencia' && (
                 <div>⏱ Te comprometes a ir en ese horario. Si no cumples, recibirás las solicitudes después que los demás profesionales.</div>
               )}
-              {address.data && <div>🏠 {address.data}</div>}
+              {address.data && <div>🏠 {address.data}{dirParcial ? ' (número y piso al aceptar)' : ''}</div>}
               <button className="btn primary" onClick={() => { const t = confirmar; setConfirmar(''); t === 'urgencia' ? takeUrgencia() : takeOffer() }}>
                 ✓ Sí, puedo en ese horario. Acepto
               </button>
