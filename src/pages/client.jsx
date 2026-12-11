@@ -207,7 +207,7 @@ export function NewJob({ proId, urgent, query }) {
             ? 'Avisamos a los profesionales disponibles de tu provincia. El primero que acepta va para allá.'
             : proId
               ? 'Solo este profesional recibirá tu solicitud. Si no acepta, podrás enviarla a otros.'
-              : 'La enviamos a los 3 profesionales más cercanos. El primero que acepta se queda el trabajo. Si ninguno acepta, podrás enviarla a otros 3.'}
+              : 'La enviamos a los profesionales más adecuados de tu provincia. El primero que acepta se queda el trabajo. Si ninguno acepta, podrás enviarla a otros.'}
         </p>
         <form className="form" onSubmit={submit}>
           <label>Tipo de trabajo
@@ -257,6 +257,7 @@ export function NewJob({ proId, urgent, query }) {
                   <button type="button" key={u.id} className={f.urgency === u.id ? 'on' : ''} onClick={() => set('urgency')(u.id)}>{u.nombre}</button>
                 ))}
               </div>
+              {!proId && <small className="muted" style={{ fontWeight: 400 }}>{URGENCIA.find((u) => u.id === f.urgency)?.nota}</small>}
             </label>
           )}
           {urgent && price && (

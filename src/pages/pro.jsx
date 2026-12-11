@@ -37,6 +37,12 @@ export function ProHome() {
             Completa tu perfil (oficios y provincias) para recibir trabajos. <b>Ir al perfil ›</b>
           </div>
         )}
+        {activity.data?.incumplidos > 0 && (
+          <div className="card warn">
+            <b>{activity.data.incumplidos === 1 ? 'Un cliente indica' : `${activity.data.incumplidos} clientes indican`} que no fuiste en el plazo acordado.</b>{' '}
+            Durante 60 días recibirás las solicitudes después que los demás profesionales. Acepta solo los trabajos que puedas atender en el plazo.
+          </div>
+        )}
         {activity.data?.sin_responder > 0 && (
           <div className="card warn">
             <b>Has dejado sin responder {activity.data.sin_responder} {activity.data.sin_responder === 1 ? 'solicitud' : 'solicitudes'} este mes.</b>{' '}

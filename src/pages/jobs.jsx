@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, HORAS_OFERTA, MINUTOS_URGENCIA, lugar, nombreCompleto } from '../config'
+import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, plazoDe, HORAS_OFERTA, MINUTOS_URGENCIA, lugar, nombreCompleto } from '../config'
 import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading, Avatar, Verified, ReportBlock, FavButton } from '../ui'
 
 export function JobRow({ j, badge }) {
@@ -136,9 +136,26 @@ export function JobDetail({ id }) {
         )}
         {isClient && other.data?.role === 'pro' && chatOpen && <FavButton proId={other.data.id} block />}
 
+        {plazoDe(j) && j.status === 'aceptado' && j.cumplido == null && (
+          <p className="small center muted">⏱ Plazo para ir: hasta el {plazoDe(j).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
+        )}
+        {isClient && plazoDe(j) && ['aceptado', 'terminado'].includes(j.status) && j.cumplido == null && (j.status === 'terminado' || Date.now() > plazoDe(j)) && (
+          <div className="card warn">
+            <b>¿Fue {other.data?.name?.split(' ')[0] || 'el profesional'} en el plazo acordado ({URGENCIA.find((u) => u.id === j.urgency)?.nombre})?</b>
+            <div className="row" style={{ marginTop: 8 }}>
+              <button className="btn primary grow" onClick={() => act(() => api.marcarCumplido(j.id, true))}>Sí, a tiempo</button>
+              <button className="btn grow" onClick={() => confirm('¿Confirmas que no fue en el plazo? Recibirá menos solicitudes.') && act(() => api.marcarCumplido(j.id, false))}>No vino a tiempo</button>
+            </div>
+          </div>
+        )}
+        {j.cumplido === false && <p className="small center muted">El cliente indicó que no se cumplió el plazo.</p>}
+
         <div className="actions">
           {myOffer.data?.status === 'pendiente' && (
             <>
+              {URGENCIA.find((u) => u.id === j.urgency)?.horas > 0 && (
+                <p className="small warn-text">⏱ Si aceptas, te comprometes a ir {j.urgency === 'pronto' ? 'en 48 h' : 'en 7 días'}. Si el cliente indica que no fuiste, durante 60 días recibirás las solicitudes después que los demás.</p>
+              )}
               <button className="btn primary" onClick={takeOffer}>Aceptar el trabajo</button>
               <button className="btn" onClick={() => act(() => api.rejectOffer(myOffer.data.id))}>Rechazar</button>
               <p className="small muted center">Se ha enviado a varios profesionales: el primero que acepta se lo queda.</p>

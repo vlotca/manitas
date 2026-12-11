@@ -77,11 +77,17 @@ export const zonasDe = (p) => (p?.zones?.length ? p.zones : p?.zone ? [p.zone] :
 export const nombreCompleto = (x) => [x?.name, x?.apellidos].filter(Boolean).join(' ')
 export const lugar = (x) => [...new Set([x.town, x.zone].filter(Boolean))].join(', ')
 
+// Plazos. Con plazo, el profesional que acepta se compromete a ir dentro de él (si no, pasa al final de la cola).
+// "Sin prisa" no tiene plazo y la solicitud se envía de golpe a más profesionales.
 export const URGENCIA = [
-  { id: 'flexible', nombre: 'Sin prisa' },
-  { id: 'semana', nombre: 'Esta semana' },
-  { id: 'pronto', nombre: 'En 24-48 h' },
+  { id: 'flexible', nombre: 'Sin prisa', horas: 0, envio: 6, nota: 'Sin plazo. Se envía a 6 profesionales a la vez.' },
+  { id: 'semana', nombre: 'Esta semana', horas: 168, envio: 3, nota: 'El profesional que acepte se compromete a ir en 7 días.' },
+  { id: 'pronto', nombre: 'En 24-48 h', horas: 48, envio: 3, nota: 'El profesional que acepte se compromete a ir en 48 h.' },
 ]
+export const plazoDe = (j) => {
+  const u = URGENCIA.find((u) => u.id === j?.urgency)
+  return u?.horas && j.accepted_at ? new Date(new Date(j.accepted_at).getTime() + u.horas * 3600e3) : null
+}
 
 // Precio de URGENCIAS: primera hora, todo incluido. Editable por oficio.
 export const PRECIO_URGENCIA = {
