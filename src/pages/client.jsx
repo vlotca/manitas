@@ -87,7 +87,7 @@ export function ProCard({ p, action }) {
       <div className="grow">
         <b>{p.name}</b> <Verified p={p} />
         <div><Stars value={p.rating} count={p.reviews_count} /></div>
-        <div className="small muted">📍 {lugar(p)} · {p.trades.map(catIcono).join(' ')}</div>
+        <div className="small muted">📍 {zonasDe(p).join(", ")} · {p.trades.map(catIcono).join(' ')}</div>
       </div>
       {p.available && <span className="dot" title="Disponible" />}
       {action}
@@ -158,7 +158,7 @@ export function ProProfile({ id }) {
 export function NewJob({ proId, urgent, query }) {
   const { me } = useSession()
   const pro = useLoad(() => (proId ? api.getProfile(proId) : null), [proId])
-  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', zone: me.zone || '', town: me.town || '', urgency: 'semana', photos: [], address: localStorage.getItem('manitas_dir') || '', disponible: urgent ? 'Ahora, estoy en casa' : '' })
+  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', zone: me.zone || '', urgency: 'semana', photos: [], address: localStorage.getItem('manitas_dir') || '', disponible: urgent ? 'Ahora, estoy en casa' : '' })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
@@ -176,7 +176,6 @@ export function NewJob({ proId, urgent, query }) {
           category: f.category,
           description: f.description,
           zone: f.zone,
-          town: f.town,
           urgency: urgent ? 'urgente' : f.urgency,
           photos: f.photos,
           price,
@@ -221,9 +220,8 @@ export function NewJob({ proId, urgent, query }) {
           </label>
           <label>Fotos (ayudan mucho)<PhotoPicker photos={f.photos} setPhotos={set('photos')} /></label>
           <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>
-          <label>Localidad o barrio<input value={f.town} onChange={set('town')} required placeholder="Ej.: Coslada, Usera, Chinchón…" /></label>
           <label>Dirección completa
-            <input value={f.address} onChange={set('address')} required minLength={5} maxLength={200} autoComplete="street-address" placeholder="Calle, número, piso y puerta" />
+            <input value={f.address} onChange={set('address')} required minLength={5} maxLength={200} autoComplete="street-address" placeholder="Calle, número, piso, puerta y localidad" />
             <small className="muted">Solo la verá el profesional que acepte el trabajo.</small>
           </label>
           <label>¿Cuándo estás disponible?

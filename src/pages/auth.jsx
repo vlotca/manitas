@@ -40,7 +40,7 @@ export function NewPassword({ onDone }) {
 
 export function Login({ onDone }) {
   const [tab, setTab] = useState('entrar')
-  const [f, setF] = useState({ email: '', password: '', name: '', role: 'cliente', zone: '', town: '' })
+  const [f, setF] = useState({ email: '', password: '', name: '', role: 'cliente', zone: '' })
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -106,7 +106,6 @@ export function Login({ onDone }) {
             </div>
             <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
             <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>
-            <label>Localidad o barrio<input value={f.town} onChange={set('town')} placeholder="Ej.: Coslada, Usera, Chinchón…" /></label>
           </>
         )}
         <label>Email<input type="email" value={f.email} onChange={set('email')} required autoComplete="email" /></label>

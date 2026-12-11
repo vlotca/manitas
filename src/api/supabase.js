@@ -37,11 +37,11 @@ export function makeSupabaseApi(url, key) {
       const admin = ok(await sb.rpc('is_admin'))
       return { ...me, ...r, is_admin: admin }
     },
-    async signUp({ email, password, name, role, zone, town }) {
+    async signUp({ email, password, name, role, zone }) {
       const { data, error } = await sb.auth.signUp({
         email,
         password,
-        options: { data: { name, role, zone, town }, emailRedirectTo: location.origin + location.pathname },
+        options: { data: { name, role, zone }, emailRedirectTo: location.origin + location.pathname },
       })
       if (error) throw new Error(error.message)
       if (!data.session) return { needsConfirm: true }

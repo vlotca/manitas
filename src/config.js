@@ -12,7 +12,7 @@ export const CATEGORIAS = [
 ]
 
 // Zonas amplias (se puede afinar más adelante). El profesional elige en cuáles trabaja;
-// el cliente elige una y escribe su localidad o barrio.
+// el cliente elige una y pone su dirección completa en cada solicitud.
 export const ZONAS = [
   { id: 'Madrid capital', ejemplos: 'Todos los distritos' },
   { id: 'Zona Norte', ejemplos: 'Alcobendas, San Sebastián de los Reyes, Tres Cantos, Colmenar Viejo, Algete' },
@@ -23,7 +23,7 @@ export const ZONAS = [
   { id: 'Sierra', ejemplos: 'Collado Villalba, Galapagar, Torrelodones, Guadarrama, Sierra Norte' },
 ]
 export const zonasDe = (p) => (p?.zones?.length ? p.zones : p?.zone ? [p.zone] : [])
-export const lugar = (x) => [x.town, x.zone].filter(Boolean).join(', ')
+export const lugar = (x) => x.zone || ''
 
 export const URGENCIA = [
   { id: 'flexible', nombre: 'Sin prisa' },

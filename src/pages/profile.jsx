@@ -7,7 +7,7 @@ import { MfaSettings } from './mfa'
 
 export function MyProfile() {
   const { me, refresh } = useSession()
-  const [f, setF] = useState({ name: me.name, phone: me.phone || '', zone: me.zone || '', zones: zonasDe(me), town: me.town || '', trades: me.trades || [], bio: me.bio || '', photos: me.photos || [], avatar: me.avatar || null })
+  const [f, setF] = useState({ name: me.name, phone: me.phone || '', zone: me.zone || '', zones: zonasDe(me), trades: me.trades || [], bio: me.bio || '', photos: me.photos || [], avatar: me.avatar || null })
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
@@ -20,7 +20,7 @@ export function MyProfile() {
     setErr('')
     try {
       await api.updateProfile(
-        isPro ? { ...f, zone: f.zones[0] || f.zone } : { name: f.name, phone: f.phone, zone: f.zone, town: f.town, avatar: f.avatar },
+        isPro ? { ...f, zone: f.zones[0] || f.zone, town: '' } : { name: f.name, phone: f.phone, zone: f.zone, town: '', avatar: f.avatar },
       )
       await refresh()
       setMsg('Guardado ✓')
@@ -71,7 +71,6 @@ export function MyProfile() {
           <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
           <label>Teléfono<input type="tel" value={f.phone} onChange={set('phone')} placeholder="Se muestra solo cuando hay trabajo aceptado" /></label>
           {!isPro && <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>}
-          <label>Localidad o barrio<input value={f.town} onChange={set('town')} placeholder="Ej.: Coslada, Usera, Chinchón…" /></label>
           {isPro && (
             <>
               <label>Zonas donde trabajas
