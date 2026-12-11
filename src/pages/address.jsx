@@ -3,28 +3,22 @@ import { sugerencias } from '../lib/geo'
 import { ZoneSelect } from './auth'
 import { ZONAS, zonaPorCP } from '../config'
 
-const KEY = 'manitas_dir2'
-const texto = (d) => `${d.calle} ${d.numero}${d.piso ? ', ' + d.piso : ''}, ${[d.cp, d.town].filter(Boolean).join(' ')}`
+export const textoDireccion = (d) =>
+  !d ? '' : d.manual ? d.address : `${d.calle} ${d.numero}${d.piso ? ', ' + d.piso : ''}, ${[d.cp, d.town].filter(Boolean).join(' ')}`
+// Datos de una dirección guardada → lo que necesita la solicitud
+export const direccionDe = (d) => (d && (d.manual ? d.address && d.zone : d.calle && d.numero && d.zone) ? { address: textoDireccion(d), zone: d.zone, town: d.town || '', data: d } : null)
 
-// Dirección con autocompletado: el cliente escribe, elige la calle de la lista y añade número y piso.
-// Devuelve con onChange({ address, zone, town }) cuando está completa, o null.
-export function AddressPicker({ onChange }) {
-  const guardada = (() => {
-    try {
-      const d = JSON.parse(localStorage.getItem(KEY))
-      if (d && !ZONAS.some((z) => z.id === d.zone)) d.zone = zonaPorCP(d.cp)
-      return d
-    } catch {
-      return null
-    }
-  })()
-  const [sel, setSel] = useState(guardada?.calle ? guardada : null)
+// Dirección con autocompletado: se escribe, se elige la calle de la lista y se añade número y piso.
+// initial: dirección guardada (perfil). onChange({ address, zone, town, data }) cuando está completa, o null.
+export function AddressPicker({ initial, onChange, required = true, nota = 'Solo la ven los profesionales a los que llega tu solicitud.' }) {
+  const ini = initial && !initial.manual && initial.calle ? { ...initial, zone: ZONAS.some((z) => z.id === initial.zone) ? initial.zone : zonaPorCP(initial.cp) } : null
+  const [sel, setSel] = useState(ini)
   const [q, setQ] = useState('')
   const [list, setList] = useState([])
   const [buscando, setBuscando] = useState(false)
   const [fallo, setFallo] = useState(false)
-  const [manual, setManual] = useState(false)
-  const [m, setM] = useState({ address: '', zone: '' })
+  const [manual, setManual] = useState(!!initial?.manual)
+  const [m, setM] = useState(initial?.manual ? { address: initial.address, zone: initial.zone } : { address: '', zone: '' })
   const ctrl = useRef(null)
 
   // Buscar mientras escribe (con pausa para no saturar)
@@ -47,20 +41,16 @@ export function AddressPicker({ onChange }) {
 
   // Avisar al formulario
   useEffect(() => {
-    if (manual) onChange(m.address.trim().length >= 5 && m.zone ? { address: m.address.trim(), zone: m.zone, town: '' } : null)
-    else if (sel && sel.numero.trim() && sel.zone) {
-      localStorage.setItem(KEY, JSON.stringify(sel))
-      onChange({ address: texto(sel), zone: sel.zone, town: sel.town })
-    } else onChange(null)
+    onChange(manual ? direccionDe({ manual: true, ...m }) : direccionDe(sel))
   }, [sel, manual, m]) // eslint-disable-line
 
   if (manual)
     return (
       <>
         <label>Dirección completa
-          <input value={m.address} onChange={(e) => setM({ ...m, address: e.target.value })} required minLength={5} maxLength={200} placeholder="Calle, número, piso, puerta, código postal y localidad" />
+          <input value={m.address} onChange={(e) => setM({ ...m, address: e.target.value })} required={required} minLength={5} maxLength={200} placeholder="Calle, número, piso, puerta, código postal y localidad" />
         </label>
-        <label>Provincia<ZoneSelect value={m.zone} onChange={(zone) => setM({ ...m, zone })} required /></label>
+        <label>Provincia<ZoneSelect value={m.zone} onChange={(zone) => setM({ ...m, zone })} required={required} /></label>
         <button type="button" className="link" onClick={() => setManual(false)}>Buscar la dirección en el mapa</button>
       </>
     )
@@ -85,7 +75,7 @@ export function AddressPicker({ onChange }) {
           </label>
         </div>
         {!sel.zone && <label>Provincia<ZoneSelect value="" onChange={(zone) => setSel({ ...sel, zone })} required /></label>}
-        <small className="muted">Solo la ven los profesionales a los que llega tu solicitud.</small>
+        {nota && <small className="muted">{nota}</small>}
       </div>
     )
 
@@ -94,7 +84,7 @@ export function AddressPicker({ onChange }) {
       <span className="field-label">Dirección</span>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Empieza a escribir tu calle y localidad…" autoComplete="off" />
       {/* Campo oculto para que el formulario no se envíe sin elegir dirección */}
-      <input tabIndex={-1} className="req-hidden" value="" onChange={() => {}} required onInvalid={(e) => e.target.setCustomValidity('Elige tu dirección de la lista')} />
+      {required && <input tabIndex={-1} className="req-hidden" value="" onChange={() => {}} required onInvalid={(e) => e.target.setCustomValidity('Elige tu dirección de la lista')} />}
       {buscando && <small className="muted">Buscando…</small>}
       {list.length > 0 && (
         <div className="addr-list">

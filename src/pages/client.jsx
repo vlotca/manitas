@@ -4,7 +4,7 @@ import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, c
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
-import { AddressPicker } from './address'
+import { AddressPicker, direccionDe, textoDireccion } from './address'
 
 export function ClientHome() {
   const { me } = useSession()
@@ -157,12 +157,15 @@ export function ProProfile({ id }) {
 
 // Nueva solicitud: a un profesional concreto (proId), a los 3 más cercanos (sin proId) o urgencia
 export function NewJob({ proId, urgent, query }) {
-  const { me } = useSession()
+  const { me, refresh } = useSession()
   const pro = useLoad(() => (proId ? api.getProfile(proId) : null), [proId])
   const [f, setF] = useState({ category: query?.get('cat') || '', description: '', urgency: 'semana', photos: [], disponible: urgent ? 'Ahora, estoy en casa' : '' })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const [dir, setDir] = useState(null) // { address, zone, town }
+  const habitual = direccionDe(me.direccion)
+  const [otra, setOtra] = useState(!habitual)
+  const [dir, setDir] = useState(habitual) // { address, zone, town, data }
+  const [guardar, setGuardar] = useState(!habitual && 'direccion' in me)
   const set = (k) => (v) => setF((f) => ({ ...f, [k]: v?.target ? v.target.value : v }))
   const cats = pro.data ? CATEGORIAS.filter((c) => pro.data.trades.includes(c.id)) : CATEGORIAS
   const price = urgent && f.category ? PRECIO_URGENCIA[f.category] : null
@@ -174,6 +177,7 @@ export function NewJob({ proId, urgent, query }) {
     try {
       if (!dir) throw new Error('Elige tu dirección de la lista y pon el número.')
       const { zone, town, address } = dir
+      if (otra && guardar && dir.data) await api.updateProfile({ direccion: dir.data }).then(refresh).catch(() => {})
       const j = await api.createJob(
         {
           type: urgent ? 'urgencia' : 'directa',
@@ -223,7 +227,23 @@ export function NewJob({ proId, urgent, query }) {
             <textarea rows={4} value={f.description} onChange={set('description')} required placeholder="Ej.: pierde agua el latiguillo del lavabo, el suelo está mojado…" />
           </label>
           <label>Fotos (ayudan mucho)<PhotoPicker photos={f.photos} setPhotos={set('photos')} /></label>
-          <AddressPicker onChange={setDir} />
+          {!otra ? (
+            <div className="field">
+              <span className="field-label">Dirección</span>
+              <div className="addr-sel">
+                <div className="grow"><b>{habitual.address}</b><div className="small muted">Tu dirección del perfil</div></div>
+                <button type="button" className="link" onClick={() => { setOtra(true); setDir(null) }}>Otra dirección</button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <AddressPicker onChange={setDir} />
+              {'direccion' in me && (
+                <label className="check"><input type="checkbox" checked={guardar} onChange={(e) => setGuardar(e.target.checked)} /> Guardar como mi dirección habitual</label>
+              )}
+              {habitual && <button type="button" className="link" onClick={() => { setOtra(false); setDir(habitual) }}>Usar mi dirección: {textoDireccion(me.direccion)}</button>}
+            </>
+          )}
           <label>¿Cuándo estás disponible?
             <input value={f.disponible} onChange={set('disponible')} required maxLength={120} placeholder="Ej.: lunes a viernes de 17 a 20 h, sábado mañana" />
             {!urgent && (

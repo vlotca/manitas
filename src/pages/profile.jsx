@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { CATEGORIAS, textoCobro, zonasDe, nombreZona } from '../config'
 import { ZoneSelect } from './auth'
+import { AddressPicker } from './address'
 import { Header, PhotoPicker, Stars, useSession, go, Avatar, Verified } from '../ui'
 import { MfaSettings } from './mfa'
 
 export function MyProfile() {
   const { me, refresh } = useSession()
   const [f, setF] = useState({ name: me.name, apellidos: me.apellidos || '', phone: me.phone || '', zone: me.zone || '', zones: zonasDe(me), trades: me.trades || [], bio: me.bio || '', photos: me.photos || [], avatar: me.avatar || null })
+  const [dir, setDir] = useState(undefined)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
@@ -21,6 +23,7 @@ export function MyProfile() {
     try {
       const patch = isPro ? { ...f, zone: f.zones[0] || f.zone, town: '' } : { name: f.name, apellidos: f.apellidos, phone: f.phone, town: '', avatar: f.avatar }
       if (!('apellidos' in me)) delete patch.apellidos // hasta ejecutar 010_apellidos.sql
+      if (!isPro && 'direccion' in me && dir) patch.direccion = dir.data
       await api.updateProfile(patch)
       await refresh()
       setMsg('Guardado ✓')
@@ -71,6 +74,7 @@ export function MyProfile() {
           <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
           {'apellidos' in me && <label>Apellidos<input value={f.apellidos} onChange={set('apellidos')} maxLength={80} autoComplete="family-name" /></label>}
           <EmailField email={me.email} />
+          {!isPro && 'direccion' in me && <AddressPicker initial={me.direccion} onChange={setDir} required={false} nota="Se usa al pedir un servicio. Al pedirlo puedes poner otra." />}
           <label>Teléfono<input type="tel" value={f.phone} onChange={set('phone')} placeholder="Se muestra solo cuando hay trabajo aceptado" /></label>
           {isPro && (
             <>
@@ -255,6 +259,7 @@ export function DeleteAccount() {
 function EmailField({ email }) {
   const [edit, setEdit] = useState(false)
   const [nuevo, setNuevo] = useState('')
+  const [dir, setDir] = useState(undefined)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
