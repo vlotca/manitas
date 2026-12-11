@@ -326,7 +326,7 @@ export function ShareBox({ link, text, title }) {
 
 // ¿Cuándo estás disponible? Opciones para marcar (varias) y una libre.
 const OPC_URGENTE = ['Ahora mismo', 'En 1 hora', 'Esta tarde', 'Esta noche']
-const OPC_NORMAL = ['Hoy', 'Mañana', 'Mañanas (9-14 h)', 'Mediodía (14-16 h)', 'Tardes (16-20 h)', 'Noches (20-22 h)', 'Lunes a viernes', 'Sábados', 'Domingos', 'Cualquier hora']
+const OPC_NORMAL = ['Hoy', 'Mañana', 'Mañanas (8-12 h)', 'Mediodía (12-16 h)', 'Tardes (16-20 h)', 'Noches (18-22 h)', 'Lunes a viernes', 'Sábados', 'Domingos', 'Cualquier hora']
 export function Disponibilidad({ urgent, value, onChange }) {
   const opciones = urgent ? OPC_URGENTE : OPC_NORMAL
   const partes = value ? value.split(' · ') : []
@@ -359,7 +359,7 @@ export function Disponibilidad({ urgent, value, onChange }) {
 // Presupuesto: cuándo puede pasar el profesional. Dos ventanas (días y horario) que se abren al pulsar.
 // El plazo de la solicitud sale de los días: solo hoy/mañana = 24-48 h; cualquier día = sin prisa; el resto = esta semana.
 const DIAS = ['Hoy', 'Mañana', 'Esta semana', 'Lunes a viernes', 'Sábados', 'Domingos', 'Cualquier día']
-const HORAS = ['Mañanas (9-14 h)', 'Mediodía (14-16 h)', 'Tardes (16-20 h)', 'Noches (20-22 h)', 'Cualquier hora']
+const HORAS = ['Mañanas (8-12 h)', 'Mediodía (12-16 h)', 'Tardes (16-20 h)', 'Noches (18-22 h)', 'Cualquier hora']
 const urgenciaDe = (dias) =>
   !dias.length || dias.includes('Cualquier día') ? 'flexible' : dias.every((d) => d === 'Hoy' || d === 'Mañana') ? 'pronto' : 'semana'
 
