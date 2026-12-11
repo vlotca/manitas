@@ -92,7 +92,8 @@ export const plazoDe = (j) => {
   return u?.horas && j.accepted_at ? new Date(new Date(j.accepted_at).getTime() + u.horas * 3600e3) : null
 }
 
-// Precio de URGENCIAS: primera hora, todo incluido. Editable por oficio.
+// Precio de URGENCIAS (sin IVA): desplazamiento + primera hora de mano de obra. Editable por oficio.
+// Si se cambia, cambiar también precio_urgencia() en SQL (019_seguridad.sql).
 export const PRECIO_URGENCIA = {
   fontaneria: 150,
   electricidad: 150,
@@ -103,7 +104,7 @@ export const PRECIO_URGENCIA = {
 }
 export const IVA = 0.21
 export const conIva = (n) => (Math.round(n * (1 + IVA) * 100) / 100).toLocaleString('es-ES', { minimumFractionDigits: 2 })
-export const TEXTO_PRECIO_URGENCIA = 'Incluye el desplazamiento y la primera hora de trabajo en casa. Si hace falta más tiempo, se acuerda con el profesional. Los materiales se pagan aparte.'
+export const TEXTO_PRECIO_URGENCIA = 'Incluye el desplazamiento y la primera hora de trabajo en casa. Si hace falta más tiempo, se acuerda con el profesional. Los materiales pequeños de hasta 15 € (el 10 % del precio) están incluidos; si cuestan más, se pagan aparte.'
 
 // Modelo de cobro al profesional. Opciones previstas: 'gratis' | 'por_trabajo' | 'cuota'
 export const COBRO = {
