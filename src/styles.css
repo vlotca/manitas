@@ -174,3 +174,4 @@ input.code { font-size: 1.6rem; letter-spacing: 0.4em; text-align: center; }
 .avatar-edit { position: relative; cursor: pointer; }
 .avatar-edit span { position: absolute; right: -4px; bottom: -4px; background: #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-size: 0.8rem; box-shadow: 0 1px 3px #0003; }
 label.btn { cursor: pointer; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }

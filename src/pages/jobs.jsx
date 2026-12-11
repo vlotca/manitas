@@ -50,6 +50,7 @@ export function JobDetail({ id }) {
   const otherId = j && (isClient ? j.pro_id : j.client_id)
   const other = useLoad(() => (otherId ? api.getProfile(otherId) : null), [otherId])
   const contactable = j && ['aceptado', 'terminado'].includes(j.status)
+  const address = useLoad(() => (j && (j.client_id === me.id || contactable) ? api.getAddress(j.id) : null), [contactable, j?.id])
   const phone = useLoad(() => (contactable ? api.getContact(j.id) : null), [contactable, j?.id])
   const offers = useLoad(() => (j && isClient && j.type === 'directa' ? api.listOffers(j.id) : null), [j?.id, j?.status, isClient], 15000)
   const myOffer = useLoad(() => (j && !isClient && j.type === 'directa' && j.status === 'pendiente' ? api.myOfferFor(j.id) : null), [j?.id, j?.status, isClient])
@@ -91,6 +92,12 @@ export function JobDetail({ id }) {
           <p>{j.description}</p>
           <Gallery photos={j.photos} />
           <div className="small muted">📍 {lugar(j)}{j.urgency && j.type !== 'urgencia' ? ' · ' + (URGENCIA.find((u) => u.id === j.urgency)?.nombre || '') : ''}</div>
+          {j.disponible && <div className="small">🕒 <b>Disponible:</b> {j.disponible}</div>}
+          {address.data ? (
+            <div className="small">🏠 <b>{address.data}</b>{' '}
+              <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address.data + ', ' + (j.town || '') + ', Madrid')} target="_blank" rel="noreferrer">Ver en mapa</a>
+            </div>
+          ) : !isClient && <div className="small muted">🏠 La dirección exacta aparece al aceptar el trabajo.</div>}
           {j.price && <div className="price sm"><span>Primera hora, todo incluido</span><b>{j.price} €</b><small>{TEXTO_PRECIO_URGENCIA}</small></div>}
         </div>
 

@@ -146,7 +146,7 @@ export function ProProfile({ id }) {
 export function NewJob({ proId, urgent, query }) {
   const { me } = useSession()
   const pro = useLoad(() => (proId ? api.getProfile(proId) : null), [proId])
-  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', zone: me.zone || '', town: me.town || '', urgency: 'semana', photos: [] })
+  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', zone: me.zone || '', town: me.town || '', urgency: 'semana', photos: [], address: localStorage.getItem('manitas_dir') || '', disponible: urgent ? 'Ahora, estoy en casa' : '' })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
@@ -168,9 +168,12 @@ export function NewJob({ proId, urgent, query }) {
           urgency: urgent ? 'urgente' : f.urgency,
           photos: f.photos,
           price,
+          address: f.address.trim(),
+          disponible: f.disponible.trim(),
         },
         proId,
       )
+      localStorage.setItem('manitas_dir', f.address.trim())
       if (j.offerError) sessionStorage.setItem('job_msg_' + j.id, j.offerError)
       go(`/trabajo/${j.id}`)
     } catch (e) {
@@ -207,6 +210,20 @@ export function NewJob({ proId, urgent, query }) {
           <label>Fotos (ayudan mucho)<PhotoPicker photos={f.photos} setPhotos={set('photos')} /></label>
           <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>
           <label>Localidad o barrio<input value={f.town} onChange={set('town')} required placeholder="Ej.: Coslada, Usera, Chinchón…" /></label>
+          <label>Dirección completa
+            <input value={f.address} onChange={set('address')} required minLength={5} maxLength={200} autoComplete="street-address" placeholder="Calle, número, piso y puerta" />
+            <small className="muted">Solo la verá el profesional que acepte el trabajo.</small>
+          </label>
+          <label>¿Cuándo estás disponible?
+            <input value={f.disponible} onChange={set('disponible')} required maxLength={120} placeholder="Ej.: lunes a viernes de 17 a 20 h, sábado mañana" />
+            {!urgent && (
+              <div className="chips">
+                {['Mañanas', 'Tardes', 'Cualquier hora', 'Fines de semana'].map((t) => (
+                  <button type="button" key={t} className="chip" onClick={() => set('disponible')(f.disponible ? f.disponible + ', ' + t.toLowerCase() : t)}>{t}</button>
+                ))}
+              </div>
+            )}
+          </label>
           {!urgent && (
             <label>¿Para cuándo?
               <div className="seg">
