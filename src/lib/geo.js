@@ -1,5 +1,5 @@
 // Situar una dirección en una de las zonas amplias de Madrid.
-// Usa el buscador de direcciones de OpenStreetMap (Nominatim). Uso bajo: 1 consulta por solicitud.
+// Usa Photon (Komoot), buscador de direcciones basado en OpenStreetMap, pensado para autocompletar.
 import { ZONAS } from '../config.js'
 
 const SOL = { lat: 40.4168, lon: -3.7038 }
@@ -27,41 +27,26 @@ export function zonaDe(lat, lon, municipio) {
   return 'Zona Oeste'
 }
 
-async function buscar(q) {
-  const u = new URL('https://nominatim.openstreetmap.org/search')
-  u.search = new URLSearchParams({ q, format: 'jsonv2', addressdetails: '1', limit: '1', countrycodes: 'es', 'accept-language': 'es', viewbox: '-4.6,41.2,-3.0,39.8', bounded: '1' })
-  const r = await fetch(u)
+// Sugerencias de direcciones mientras se escribe (Photon de Komoot, basado en OpenStreetMap)
+const ciudad = (p) => p.city || p.town || p.village || p.locality || p.county || ''
+export async function sugerencias(q, signal) {
+  const u = 'https://photon.komoot.io/api/?' + new URLSearchParams({ q, limit: '8', lang: 'default', bbox: '-4.6,39.8,-3.0,41.2' })
+  const r = await fetch(u, { signal })
   if (!r.ok) throw new Error('geo ' + r.status)
-  return (await r.json())[0]
-}
-
-// Devuelve { zone, town } o null si no se encuentra
-export async function situar(direccion) {
-  const base = direccion
-    .replace(/\bc\/\s*/gi, 'Calle ')
-    .replace(/\bav(da)?\.?\s+/gi, 'Avenida ')
-    .replace(/\bpza\.?\s+|\bpl\.\s*/gi, 'Plaza ')
-    .replace(/\bctra\.?\s+/gi, 'Carretera ')
-    .replace(/\bpº\s*/gi, 'Paseo ')
-  const limpia = base
-    .replace(/\b(\d+)\s*[ºª°]\s*[a-z]?\b/gi, ' ')
-    .replace(/\b(piso|puerta|planta|bajo|esc(alera)?|portal|izq(da)?|dcha|derecha|izquierda)\b\.?\s*\w*/gi, ' ')
-    .replace(/\s+/g, ' ')
-  const cp = (direccion.match(/\b28\d{3}\b/) || [])[0]
-  const partes = limpia.split(',').map((x) => x.trim()).filter(Boolean)
-  const localidad = partes.length > 1 ? partes[partes.length - 1].replace(/\b\d{5}\b/, '').trim() : ''
-  const intentos = [base, limpia, limpia.replace(/\b\d{5}\b/, ''), cp && [cp, localidad].filter(Boolean).join(' '), localidad]
-  let hit = null
-  for (const q of [...new Set(intentos.filter((x) => x && x.trim().length > 2))]) {
-    try {
-      hit = await buscar(q + ', Comunidad de Madrid')
-    } catch {
-      return null
-    }
-    if (hit) break
+  const { features } = await r.json()
+  const vistos = new Set()
+  const out = []
+  for (const f of features) {
+    const p = f.properties
+    const calle = p.street || (p.type === 'street' ? p.name : '')
+    if (!calle) continue
+    const town = ciudad(p)
+    const numero = p.housenumber || ''
+    const key = [calle, numero, p.postcode, town].join('|')
+    if (vistos.has(key)) continue
+    vistos.add(key)
+    const [lon, lat] = f.geometry.coordinates
+    out.push({ calle, numero, cp: p.postcode || '', town, zone: zonaDe(lat, lon, town), barrio: p.district || '' })
   }
-  if (!hit) return null
-  const a = hit.address || {}
-  const town = a.city || a.town || a.village || a.municipality || ''
-  return { zone: zonaDe(+hit.lat, +hit.lon, town), town }
+  return out.slice(0, 5)
 }
