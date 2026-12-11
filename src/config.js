@@ -31,16 +31,16 @@ export const URGENCIA = [
   { id: 'pronto', nombre: 'En 24-48 h' },
 ]
 
-// Precio de salida de URGENCIAS (incluye desplazamiento y primera hora). Editable.
+// Precio de URGENCIAS: primera hora, todo incluido. Editable por oficio.
 export const PRECIO_URGENCIA = {
-  fontaneria: 60,
-  electricidad: 60,
-  albanileria: 70,
-  carpinteria: 60,
-  pintura: 60,
-  manitas: 45,
+  fontaneria: 150,
+  electricidad: 150,
+  albanileria: 150,
+  carpinteria: 150,
+  pintura: 150,
+  manitas: 150,
 }
-export const TEXTO_PRECIO_URGENCIA = 'Incluye desplazamiento y primera hora. Materiales aparte.'
+export const TEXTO_PRECIO_URGENCIA = 'Primera hora, todo incluido: desplazamiento, mano de obra e IVA. Si hace falta más tiempo, se acuerda con el profesional.'
 
 // Modelo de cobro al profesional. Opciones previstas: 'gratis' | 'por_trabajo' | 'cuota'
 export const COBRO = {

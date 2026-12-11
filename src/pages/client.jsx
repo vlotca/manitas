@@ -218,7 +218,7 @@ export function NewJob({ proId, urgent, query }) {
           )}
           {urgent && price && (
             <div className="price">
-              <span>Precio de salida</span>
+              <span>Primera hora, todo incluido</span>
               <b>{price} €</b>
               <small>{TEXTO_PRECIO_URGENCIA}</small>
             </div>

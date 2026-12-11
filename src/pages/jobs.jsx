@@ -91,7 +91,7 @@ export function JobDetail({ id }) {
           <p>{j.description}</p>
           <Gallery photos={j.photos} />
           <div className="small muted">📍 {lugar(j)}{j.urgency && j.type !== 'urgencia' ? ' · ' + (URGENCIA.find((u) => u.id === j.urgency)?.nombre || '') : ''}</div>
-          {j.price && <div className="price sm"><span>Precio de salida</span><b>{j.price} €</b><small>{TEXTO_PRECIO_URGENCIA}</small></div>}
+          {j.price && <div className="price sm"><span>Primera hora, todo incluido</span><b>{j.price} €</b><small>{TEXTO_PRECIO_URGENCIA}</small></div>}
         </div>
 
         {/* Cliente: a quién se ha enviado */}
