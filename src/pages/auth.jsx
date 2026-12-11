@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { api } from '../api'
-import { APP_NAME, ZONAS } from '../config'
+import { APP_NAME, ZONAS, nombreZona } from '../config'
 
-export function ZoneSelect({ value, onChange, required, placeholder = 'Elige tu zona' }) {
+export function ZoneSelect({ value, onChange, required, placeholder = 'Elige provincia' }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} required={required}>
       <option value="">{placeholder}</option>
       {ZONAS.map((z) => (
-        <option key={z.id} value={z.id}>{z.id} ({z.ejemplos.split(',').slice(0, 3).join(',')}…)</option>
+        <option key={z.id} value={z.id}>{nombreZona(z.id)}</option>
       ))}
     </select>
   )
@@ -80,7 +80,7 @@ export function Login({ onDone }) {
       <div className="brand">
         <img className="logo" src="./logo.svg" alt="" />
         <h1>{APP_NAME}</h1>
-        <p>Reparaciones y reformas pequeñas en Madrid y alrededores</p>
+        <p>Reparaciones y reformas pequeñas con profesionales de tu provincia</p>
       </div>
 
       {sessionStorage.getItem('after_login') && (
@@ -105,7 +105,7 @@ export function Login({ onDone }) {
               </button>
             </div>
             <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
-            {f.role === 'pro' && <label>Zona principal donde trabajas<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>}
+            {f.role === 'pro' && <label>Provincia donde trabajas<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>}
           </>
         )}
         <label>Email<input type="email" value={f.email} onChange={set('email')} required autoComplete="email" /></label>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { sugerencias } from '../lib/geo'
 import { ZoneSelect } from './auth'
+import { ZONAS, zonaPorCP } from '../config'
 
 const KEY = 'manitas_dir2'
 const texto = (d) => `${d.calle} ${d.numero}${d.piso ? ', ' + d.piso : ''}, ${[d.cp, d.town].filter(Boolean).join(' ')}`
@@ -10,7 +11,9 @@ const texto = (d) => `${d.calle} ${d.numero}${d.piso ? ', ' + d.piso : ''}, ${[d
 export function AddressPicker({ onChange }) {
   const guardada = (() => {
     try {
-      return JSON.parse(localStorage.getItem(KEY))
+      const d = JSON.parse(localStorage.getItem(KEY))
+      if (d && !ZONAS.some((z) => z.id === d.zone)) d.zone = zonaPorCP(d.cp)
+      return d
     } catch {
       return null
     }
@@ -45,7 +48,7 @@ export function AddressPicker({ onChange }) {
   // Avisar al formulario
   useEffect(() => {
     if (manual) onChange(m.address.trim().length >= 5 && m.zone ? { address: m.address.trim(), zone: m.zone, town: '' } : null)
-    else if (sel && sel.numero.trim()) {
+    else if (sel && sel.numero.trim() && sel.zone) {
       localStorage.setItem(KEY, JSON.stringify(sel))
       onChange({ address: texto(sel), zone: sel.zone, town: sel.town })
     } else onChange(null)
@@ -57,7 +60,7 @@ export function AddressPicker({ onChange }) {
         <label>Dirección completa
           <input value={m.address} onChange={(e) => setM({ ...m, address: e.target.value })} required minLength={5} maxLength={200} placeholder="Calle, número, piso, puerta, código postal y localidad" />
         </label>
-        <label>Zona<ZoneSelect value={m.zone} onChange={(zone) => setM({ ...m, zone })} required /></label>
+        <label>Provincia<ZoneSelect value={m.zone} onChange={(zone) => setM({ ...m, zone })} required /></label>
         <button type="button" className="link" onClick={() => setManual(false)}>Buscar la dirección en el mapa</button>
       </>
     )
@@ -69,7 +72,7 @@ export function AddressPicker({ onChange }) {
         <div className="addr-sel">
           <div className="grow">
             <b>{sel.calle}</b>
-            <div className="small muted">{[sel.cp, sel.town].filter(Boolean).join(' ')} · {sel.zone}</div>
+            <div className="small muted">{[sel.cp, sel.town].filter(Boolean).join(' ')}{sel.zone && sel.zone !== sel.town ? ' · ' + sel.zone : ''}</div>
           </div>
           <button type="button" className="link" onClick={() => { setSel(null); setQ('') }}>Cambiar</button>
         </div>
@@ -81,6 +84,7 @@ export function AddressPicker({ onChange }) {
             <input value={sel.piso || ''} onChange={(e) => setSel({ ...sel, piso: e.target.value })} maxLength={40} placeholder="Ej.: 3º B (opcional)" />
           </label>
         </div>
+        {!sel.zone && <label>Provincia<ZoneSelect value="" onChange={(zone) => setSel({ ...sel, zone })} required /></label>}
         <small className="muted">Solo la ven los profesionales a los que llega tu solicitud.</small>
       </div>
     )

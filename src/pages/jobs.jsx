@@ -95,7 +95,7 @@ export function JobDetail({ id }) {
           {j.disponible && <div className="small">🕒 <b>Disponible:</b> {j.disponible}</div>}
           {address.data ? (
             <div className="small">🏠 <b>{address.data}</b>{' '}
-              <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address.data + ', Madrid')} target="_blank" rel="noreferrer">Ver en mapa</a>
+              <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address.data + ', España')} target="_blank" rel="noreferrer">Ver en mapa</a>
             </div>
           ) : null}
           {j.price && <div className="price sm"><span>Primera hora</span><b>{j.price} € + IVA</b><small>{conIva(j.price)} € con IVA</small><small>{TEXTO_PRECIO_URGENCIA}</small></div>}

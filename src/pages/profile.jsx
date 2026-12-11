@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { CATEGORIAS, ZONAS, textoCobro, zonasDe } from '../config'
+import { CATEGORIAS, textoCobro, zonasDe, nombreZona } from '../config'
+import { ZoneSelect } from './auth'
 import { Header, PhotoPicker, Stars, useSession, go, Avatar, Verified } from '../ui'
 import { MfaSettings } from './mfa'
 
@@ -73,15 +74,15 @@ export function MyProfile() {
           <label>Teléfono<input type="tel" value={f.phone} onChange={set('phone')} placeholder="Se muestra solo cuando hay trabajo aceptado" /></label>
           {isPro && (
             <>
-              <label>Zonas donde trabajas
+              <div className="field">
+                <span className="field-label">Provincias donde trabajas</span>
                 <div className="tags">
-                  {ZONAS.map((z) => (
-                    <button type="button" key={z.id} className={'tag sel ' + (f.zones.includes(z.id) ? 'on' : '')} onClick={() => toggleZone(z.id)}>
-                      {z.id}
-                    </button>
+                  {f.zones.map((z) => (
+                    <button type="button" key={z} className="tag sel on" onClick={() => toggleZone(z)} title="Quitar">{nombreZona(z)} ✕</button>
                   ))}
                 </div>
-              </label>
+                <ZoneSelect value="" onChange={(z) => z && !f.zones.includes(z) && toggleZone(z)} placeholder={f.zones.length ? '+ Añadir otra provincia' : 'Elige provincia'} />
+              </div>
               <label>Oficios
                 <div className="tags">
                   {CATEGORIAS.map((c) => (

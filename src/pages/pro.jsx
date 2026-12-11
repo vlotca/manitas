@@ -34,7 +34,7 @@ export function ProHome() {
       <main>
         {incompleto && (
           <div className="card warn" onClick={() => go('/perfil')}>
-            Completa tu perfil (oficios y zonas) para recibir trabajos. <b>Ir al perfil ›</b>
+            Completa tu perfil (oficios y provincias) para recibir trabajos. <b>Ir al perfil ›</b>
           </div>
         )}
         {activity.data?.sin_responder > 0 && (

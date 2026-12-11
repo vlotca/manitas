@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
-import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto } from '../config'
+import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto, nombreZona } from '../config'
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
@@ -71,10 +71,10 @@ export function ProList({ query }) {
             <option value="">Todos los oficios</option>
             {CATEGORIAS.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
           </select>
-          <ZoneSelect value={zone} onChange={setZone} placeholder="Todas las zonas" />
+          <ZoneSelect value={zone} onChange={setZone} placeholder="Todas las provincias" />
         </div>
         {pros.loading && <Loading />}
-        {pros.data?.length === 0 && <p className="muted center pad">No hay profesionales en esta zona todavía. Prueba otra zona o usa URGENCIA.</p>}
+        {pros.data?.length === 0 && <p className="muted center pad">No hay profesionales en esta provincia todavía. Prueba otra o usa URGENCIA.</p>}
         {pros.data?.map((p) => <ProCard key={p.id} p={p} />)}
       </main>
     </>
@@ -106,7 +106,7 @@ export function ProProfile({ id }) {
   const mine = me?.id === x.id
   const link = `${location.origin}${location.pathname}#/p/${x.id}`
   const share = () => {
-    const text = `${nombreCompleto(x)} · ${x.trades.map(catNombre).join(', ')} en ${lugar(x)}. Pídeme presupuesto en Manitas: ${link}`
+    const text = `${nombreCompleto(x)} · ${x.trades.map(catNombre).join(', ')} en ${zonasDe(x).join(', ')}. Pídeme presupuesto en Manitas: ${link}`
     if (navigator.share) navigator.share({ title: x.name, text }).catch(() => {})
     else window.open('https://wa.me/?text=' + encodeURIComponent(text))
   }
@@ -125,7 +125,7 @@ export function ProProfile({ id }) {
             <div className="grow">
               <b>{nombreCompleto(x)}</b> <Verified p={x} />
               <div><Stars value={x.rating} count={x.reviews_count} /></div>
-              <div className="small muted">📍 {lugar(x)}{x.available ? ' · 🟢 Disponible' : ''}</div>
+              <div className="small muted">📍 {zonasDe(x).map(nombreZona).join(', ')}{x.available ? ' · 🟢 Disponible' : ''}</div>
             </div>
           </div>
           <div className="tags">{x.trades.map((t) => <span key={t} className="tag">{catIcono(t)} {catNombre(t)}</span>)}</div>
@@ -149,7 +149,7 @@ export function ProProfile({ id }) {
             <button className="btn primary" onClick={pedir}>Pedir presupuesto a {x.name.split(' ')[0]}</button>
           </div>
         )}
-        {!me && <p className="center small muted">Manitas · reparaciones y reformas en Madrid · <a href="#/legal">Privacidad</a></p>}
+        {!me && <p className="center small muted">Manitas · reparaciones y reformas · <a href="#/legal">Privacidad</a></p>}
       </main>
     </>
   )
@@ -204,7 +204,7 @@ export function NewJob({ proId, urgent, query }) {
       <main>
         <p className="muted small">
           {urgent
-            ? 'Avisamos a los profesionales disponibles de tu zona. El primero que acepta va para allá.'
+            ? 'Avisamos a los profesionales disponibles de tu provincia. El primero que acepta va para allá.'
             : proId
               ? 'Solo este profesional recibirá tu solicitud. Si no acepta, podrás enviarla a otros.'
               : 'La enviamos a los 3 profesionales más cercanos. El primero que acepta se queda el trabajo. Si ninguno acepta, podrás enviarla a otros 3.'}

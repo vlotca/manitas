@@ -11,20 +11,71 @@ export const CATEGORIAS = [
   { id: 'manitas', nombre: 'Manitas general', icono: '🔧' },
 ]
 
-// Zonas amplias (se puede afinar más adelante). El profesional elige en cuáles trabaja;
-// el cliente elige una y pone su dirección completa en cada solicitud.
+// Zonas = capitales de provincia de España (cada una cubre su provincia). El profesional elige en cuáles trabaja;
+// la del cliente se saca del código postal de su dirección (los 2 primeros dígitos = provincia).
+// Si un día hay muchos profesionales en una provincia, se puede volver a dividir en zonas más pequeñas.
 export const ZONAS = [
-  { id: 'Madrid capital', ejemplos: 'Todos los distritos' },
-  { id: 'Zona Norte', ejemplos: 'Alcobendas, San Sebastián de los Reyes, Tres Cantos, Colmenar Viejo, Algete' },
-  { id: 'Zona Este', ejemplos: 'Coslada, San Fernando de Henares, Torrejón, Alcalá de Henares, Mejorada, Velilla' },
-  { id: 'Zona Sur', ejemplos: 'Getafe, Leganés, Fuenlabrada, Alcorcón, Móstoles, Parla, Pinto, Valdemoro' },
-  { id: 'Zona Sureste', ejemplos: 'Rivas, Arganda, Chinchón, Aranjuez, Morata, Colmenar de Oreja, Villarejo' },
-  { id: 'Zona Oeste', ejemplos: 'Pozuelo, Majadahonda, Las Rozas, Boadilla, Villaviciosa de Odón' },
-  { id: 'Sierra', ejemplos: 'Collado Villalba, Galapagar, Torrelodones, Guadarrama, Sierra Norte' },
+  { id: 'A Coruña', provincia: 'A Coruña', cp: '15' },
+  { id: 'Albacete', provincia: 'Albacete', cp: '02' },
+  { id: 'Alicante', provincia: 'Alicante', cp: '03' },
+  { id: 'Almería', provincia: 'Almería', cp: '04' },
+  { id: 'Ávila', provincia: 'Ávila', cp: '05' },
+  { id: 'Badajoz', provincia: 'Badajoz', cp: '06' },
+  { id: 'Barcelona', provincia: 'Barcelona', cp: '08' },
+  { id: 'Bilbao', provincia: 'Bizkaia', cp: '48' },
+  { id: 'Burgos', provincia: 'Burgos', cp: '09' },
+  { id: 'Castellón de la Plana', provincia: 'Castellón', cp: '12' },
+  { id: 'Ceuta', provincia: 'Ceuta', cp: '51' },
+  { id: 'Ciudad Real', provincia: 'Ciudad Real', cp: '13' },
+  { id: 'Cuenca', provincia: 'Cuenca', cp: '16' },
+  { id: 'Cáceres', provincia: 'Cáceres', cp: '10' },
+  { id: 'Cádiz', provincia: 'Cádiz', cp: '11' },
+  { id: 'Córdoba', provincia: 'Córdoba', cp: '14' },
+  { id: 'Girona', provincia: 'Girona', cp: '17' },
+  { id: 'Granada', provincia: 'Granada', cp: '18' },
+  { id: 'Guadalajara', provincia: 'Guadalajara', cp: '19' },
+  { id: 'Huelva', provincia: 'Huelva', cp: '21' },
+  { id: 'Huesca', provincia: 'Huesca', cp: '22' },
+  { id: 'Jaén', provincia: 'Jaén', cp: '23' },
+  { id: 'Las Palmas de Gran Canaria', provincia: 'Las Palmas', cp: '35' },
+  { id: 'León', provincia: 'León', cp: '24' },
+  { id: 'Lleida', provincia: 'Lleida', cp: '25' },
+  { id: 'Logroño', provincia: 'La Rioja', cp: '26' },
+  { id: 'Lugo', provincia: 'Lugo', cp: '27' },
+  { id: 'Madrid', provincia: 'Madrid', cp: '28' },
+  { id: 'Melilla', provincia: 'Melilla', cp: '52' },
+  { id: 'Murcia', provincia: 'Murcia', cp: '30' },
+  { id: 'Málaga', provincia: 'Málaga', cp: '29' },
+  { id: 'Ourense', provincia: 'Ourense', cp: '32' },
+  { id: 'Oviedo', provincia: 'Asturias', cp: '33' },
+  { id: 'Palencia', provincia: 'Palencia', cp: '34' },
+  { id: 'Palma', provincia: 'Islas Baleares', cp: '07' },
+  { id: 'Pamplona', provincia: 'Navarra', cp: '31' },
+  { id: 'Pontevedra', provincia: 'Pontevedra', cp: '36' },
+  { id: 'Salamanca', provincia: 'Salamanca', cp: '37' },
+  { id: 'San Sebastián', provincia: 'Gipuzkoa', cp: '20' },
+  { id: 'Santa Cruz de Tenerife', provincia: 'Santa Cruz de Tenerife', cp: '38' },
+  { id: 'Santander', provincia: 'Cantabria', cp: '39' },
+  { id: 'Segovia', provincia: 'Segovia', cp: '40' },
+  { id: 'Sevilla', provincia: 'Sevilla', cp: '41' },
+  { id: 'Soria', provincia: 'Soria', cp: '42' },
+  { id: 'Tarragona', provincia: 'Tarragona', cp: '43' },
+  { id: 'Teruel', provincia: 'Teruel', cp: '44' },
+  { id: 'Toledo', provincia: 'Toledo', cp: '45' },
+  { id: 'Valencia', provincia: 'Valencia', cp: '46' },
+  { id: 'Valladolid', provincia: 'Valladolid', cp: '47' },
+  { id: 'Vitoria-Gasteiz', provincia: 'Álava', cp: '01' },
+  { id: 'Zamora', provincia: 'Zamora', cp: '49' },
+  { id: 'Zaragoza', provincia: 'Zaragoza', cp: '50' },
 ]
+export const zonaPorCP = (cp) => ZONAS.find((z) => z.cp === String(cp || '').slice(0, 2))?.id || ''
+export const nombreZona = (id) => {
+  const z = ZONAS.find((z) => z.id === id)
+  return z && z.provincia !== z.id ? `${z.id} (${z.provincia})` : id || ''
+}
 export const zonasDe = (p) => (p?.zones?.length ? p.zones : p?.zone ? [p.zone] : [])
 export const nombreCompleto = (x) => [x?.name, x?.apellidos].filter(Boolean).join(' ')
-export const lugar = (x) => x.zone || ''
+export const lugar = (x) => [...new Set([x.town, x.zone].filter(Boolean))].join(', ')
 
 export const URGENCIA = [
   { id: 'flexible', nombre: 'Sin prisa' },
