@@ -1,6 +1,6 @@
 # Manitas
 
-Web app móvil (PWA) para reparaciones y reformas pequeñas en Madrid sur y comarca de Chinchón.
+Web app móvil (PWA) para reparaciones y reformas pequeñas en Madrid y alrededores.
 Clientes piden trabajos (solicitud exclusiva a un profesional o URGENCIA a los cercanos disponibles),
 los profesionales aceptan o rechazan, chatean y se valoran mutuamente.
 

@@ -7,12 +7,8 @@ export function ZoneSelect({ value, onChange, required, placeholder = 'Elige tu 
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} required={required}>
       <option value="">{placeholder}</option>
-      {Object.entries(ZONAS).map(([g, zs]) => (
-        <optgroup key={g} label={g}>
-          {zs.map((z) => (
-            <option key={z}>{z}</option>
-          ))}
-        </optgroup>
+      {ZONAS.map((z) => (
+        <option key={z.id} value={z.id}>{z.id} ({z.ejemplos.split(',').slice(0, 3).join(',')}…)</option>
       ))}
     </select>
   )
@@ -20,7 +16,7 @@ export function ZoneSelect({ value, onChange, required, placeholder = 'Elige tu 
 
 export function Login({ onDone }) {
   const [tab, setTab] = useState('entrar')
-  const [f, setF] = useState({ email: '', password: '', name: '', role: 'cliente', zone: '' })
+  const [f, setF] = useState({ email: '', password: '', name: '', role: 'cliente', zone: '', town: '' })
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -54,7 +50,7 @@ export function Login({ onDone }) {
       <div className="brand">
         <div className="logo">🏠</div>
         <h1>{APP_NAME}</h1>
-        <p>Reparaciones y reformas pequeñas en Madrid sur y comarca de Chinchón</p>
+        <p>Reparaciones y reformas pequeñas en Madrid y alrededores</p>
       </div>
 
       <div className="tabs">
@@ -77,6 +73,7 @@ export function Login({ onDone }) {
             </div>
             <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
             <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>
+            <label>Localidad o barrio<input value={f.town} onChange={set('town')} placeholder="Ej.: Coslada, Usera, Chinchón…" /></label>
           </>
         )}
         <label>Email<input type="email" value={f.email} onChange={set('email')} required autoComplete="email" /></label>

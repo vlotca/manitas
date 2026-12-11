@@ -1,9 +1,9 @@
 // Backend de DEMOSTRACIÓN: todo se guarda en el propio navegador (localStorage).
 // Sirve para probar la app sin servidor. Cada móvil tiene sus propios datos.
-import { grupoDeZona } from '../config'
+import { zonasDe } from '../config'
 import { resizeImage, blobToDataUrl } from '../lib/image'
 
-const KEY = 'manitas_demo_v1'
+const KEY = 'manitas_demo_v2'
 const SESSION = 'manitas_demo_session'
 const uid = () => Math.random().toString(36).slice(2, 10)
 const now = () => new Date().toISOString()
@@ -11,17 +11,17 @@ const ago = (h) => new Date(Date.now() - h * 3600e3).toISOString()
 
 function seed() {
   const pros = [
-    { id: 'p1', name: 'Andrei Popescu', zone: 'Getafe', trades: ['fontaneria', 'manitas'], bio: 'Fontanero con 15 años de experiencia. Averías, cambio de grifería, termos y calentadores.', available: true },
-    { id: 'p2', name: 'Luis Martín', zone: 'Parla', trades: ['electricidad'], bio: 'Electricista autorizado. Cuadros, enchufes, iluminación LED, boletines.', available: true },
-    { id: 'p3', name: 'Mihai Rusu', zone: 'Chinchón', trades: ['albanileria', 'pintura', 'manitas'], bio: 'Reformas pequeñas, alicatados, pintura interior y exterior. Comarca de Chinchón y Las Vegas.', available: true },
-    { id: 'p4', name: 'Carmen López', zone: 'Villaverde', trades: ['pintura'], bio: 'Pintura de pisos completos, gotelé fuera, lacados.', available: false },
-    { id: 'p5', name: 'Javier Sanz', zone: 'Aranjuez', trades: ['carpinteria', 'manitas'], bio: 'Carpintería a medida, ajuste de puertas, montaje de muebles y armarios.', available: true },
+    { id: 'p1', name: 'Andrei Popescu', zone: 'Zona Sur', zones: ['Zona Sur', 'Madrid capital'], town: 'Getafe', trades: ['fontaneria', 'manitas'], bio: 'Fontanero con 15 años de experiencia. Averías, cambio de grifería, termos y calentadores.', available: true },
+    { id: 'p2', name: 'Luis Martín', zone: 'Zona Sur', zones: ['Zona Sur'], town: 'Parla', trades: ['electricidad'], bio: 'Electricista autorizado. Cuadros, enchufes, iluminación LED, boletines.', available: true },
+    { id: 'p3', name: 'Mihai Rusu', zone: 'Zona Sureste', zones: ['Zona Sureste', 'Zona Este'], town: 'Chinchón', trades: ['albanileria', 'pintura', 'manitas'], bio: 'Reformas pequeñas, alicatados, pintura interior y exterior. Comarca de Chinchón y Las Vegas.', available: true },
+    { id: 'p4', name: 'Carmen López', zone: 'Madrid capital', zones: ['Madrid capital'], town: 'Villaverde', trades: ['pintura'], bio: 'Pintura de pisos completos, gotelé fuera, lacados.', available: false },
+    { id: 'p5', name: 'Javier Sanz', zone: 'Zona Sureste', zones: ['Zona Sureste', 'Zona Sur'], town: 'Aranjuez', trades: ['carpinteria', 'manitas'], bio: 'Carpintería a medida, ajuste de puertas, montaje de muebles y armarios.', available: true },
   ].map((p) => ({ role: 'pro', email: p.id + '@demo', phone: '600 000 000', photos: [], created_at: ago(500), ...p }))
   const clients = [
-    { id: 'c1', role: 'cliente', name: 'Ana García', email: 'ana@demo', phone: '611 111 111', zone: 'Getafe', trades: [], bio: '', photos: [], available: false, created_at: ago(300) },
+    { id: 'c1', role: 'cliente', name: 'Ana García', email: 'ana@demo', phone: '611 111 111', zone: 'Zona Sur', zones: [], town: 'Getafe', trades: [], bio: '', photos: [], available: false, created_at: ago(300) },
   ]
   const jobs = [
-    { id: 'j1', client_id: 'c1', pro_id: 'p1', type: 'directa', category: 'fontaneria', description: 'Gotea el grifo de la cocina y el sifón pierde agua.', photos: [], zone: 'Getafe', urgency: 'semana', price: null, status: 'terminado', created_at: ago(200), finished_at: ago(150) },
+    { id: 'j1', client_id: 'c1', pro_id: 'p1', type: 'directa', category: 'fontaneria', description: 'Gotea el grifo de la cocina y el sifón pierde agua.', photos: [], zone: 'Zona Sur', town: 'Getafe', urgency: 'semana', price: null, status: 'terminado', created_at: ago(200), finished_at: ago(150) },
   ]
   const reviews = [
     { id: 'r1', job_id: 'j1', from_id: 'c1', to_id: 'p1', stars: 5, comment: 'Puntual y limpio. Lo dejó perfecto.', created_at: ago(140) },
@@ -74,10 +74,10 @@ export const demo = {
   async loginAs(id) {
     localStorage.setItem(SESSION, id)
   },
-  async signUp({ email, name, role, zone }) {
+  async signUp({ email, name, role, zone, town }) {
     const d = load()
     if (d.profiles.some((p) => p.email === email)) throw new Error('Ese email ya existe')
-    const p = { id: uid(), role, name, email, phone: '', zone: zone || '', trades: [], bio: '', photos: [], available: role === 'pro', created_at: now() }
+    const p = { id: uid(), role, name, email, phone: '', zone: zone || '', zones: zone ? [zone] : [], town: town || '', trades: [], bio: '', photos: [], available: role === 'pro', created_at: now() }
     d.profiles.push(p)
     save(d)
     localStorage.setItem(SESSION, p.id)
@@ -111,11 +111,10 @@ export const demo = {
   },
   async listPros({ category, zone } = {}) {
     const d = load()
-    const g = zone ? grupoDeZona(zone) : null
     return d.profiles
       .filter((p) => p.role === 'pro')
       .filter((p) => !category || p.trades.includes(category))
-      .filter((p) => !g || grupoDeZona(p.zone) === g)
+      .filter((p) => !zone || zonasDe(p).includes(zone))
       .map((p) => withRating(d, p))
       .sort((a, b) => (b.rating || 0) - (a.rating || 0))
   },
@@ -144,10 +143,9 @@ export const demo = {
   async listOpenUrgencias() {
     const d = load()
     const p = d.profiles.find((x) => x.id === mustMe())
-    const g = grupoDeZona(p.zone)
     return d.jobs
       .filter((j) => j.type === 'urgencia' && j.status === 'abierta')
-      .filter((j) => p.trades.includes(j.category) && grupoDeZona(j.zone) === g)
+      .filter((j) => p.trades.includes(j.category) && zonasDe(p).includes(j.zone))
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
   },
   async respondJob(id, accept) {

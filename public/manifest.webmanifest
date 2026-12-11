@@ -1,7 +1,7 @@
 {
   "name": "Manitas",
   "short_name": "Manitas",
-  "description": "Reparaciones y reformas pequeñas en Madrid sur y comarca de Chinchón",
+  "description": "Reparaciones y reformas pequeñas en Madrid y alrededores",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

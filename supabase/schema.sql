@@ -9,6 +9,8 @@ create table if not exists public.profiles (
   email text,
   phone text default '',
   zone text default '',
+  zones text[] not null default '{}',
+  town text default '',
   trades text[] not null default '{}',
   bio text default '',
   photos text[] not null default '{}',
@@ -20,12 +22,14 @@ create table if not exists public.profiles (
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profiles (id, role, name, email, zone, available)
+  insert into public.profiles (id, role, name, email, zone, zones, town, available)
   values (new.id,
           coalesce(new.raw_user_meta_data->>'role','cliente'),
           coalesce(new.raw_user_meta_data->>'name',''),
           new.email,
           coalesce(new.raw_user_meta_data->>'zone',''),
+          case when coalesce(new.raw_user_meta_data->>'zone','') = '' then '{}'::text[] else array[new.raw_user_meta_data->>'zone'] end,
+          coalesce(new.raw_user_meta_data->>'town',''),
           coalesce(new.raw_user_meta_data->>'role','cliente') = 'pro')
   on conflict (id) do nothing;
   return new;
@@ -44,6 +48,7 @@ create table if not exists public.jobs (
   description text not null default '',
   photos text[] not null default '{}',
   zone text not null default '',
+  town text default '',
   urgency text,
   price numeric,
   status text not null check (status in ('pendiente','abierta','aceptado','rechazado','terminado','cancelado')),
@@ -51,6 +56,10 @@ create table if not exists public.jobs (
   accepted_at timestamptz,
   finished_at timestamptz
 );
+alter table public.profiles add column if not exists zones text[] not null default '{}';
+alter table public.profiles add column if not exists town text default '';
+alter table public.jobs add column if not exists town text default '';
+
 create index if not exists jobs_client_idx on public.jobs (client_id);
 create index if not exists jobs_pro_idx on public.jobs (pro_id);
 create index if not exists jobs_open_idx on public.jobs (type, status);

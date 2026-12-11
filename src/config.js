@@ -11,15 +11,19 @@ export const CATEGORIAS = [
   { id: 'manitas', nombre: 'Manitas general', icono: '🔧' },
 ]
 
-// Zonas agrupadas. "Cercano" = mismo grupo (se usa para avisar en urgencias).
-export const ZONAS = {
-  'Madrid sur (ciudad)': ['Usera', 'Villaverde', 'Carabanchel', 'Latina', 'Puente de Vallecas', 'Villa de Vallecas', 'Moratalaz'],
-  'Sur metropolitano': ['Getafe', 'Leganés', 'Fuenlabrada', 'Alcorcón', 'Móstoles', 'Parla', 'Pinto', 'Valdemoro'],
-  'Sureste': ['Rivas-Vaciamadrid', 'Arganda del Rey', 'San Martín de la Vega', 'Ciempozuelos', 'Aranjuez'],
-  'Comarca de Chinchón': ['Chinchón', 'Colmenar de Oreja', 'Morata de Tajuña', 'Villaconejos', 'Titulcia', 'Valdelaguna', 'Belmonte de Tajo', 'Villarejo de Salvanés'],
-}
-export const TODAS_ZONAS = Object.values(ZONAS).flat()
-export const grupoDeZona = (z) => Object.keys(ZONAS).find((g) => ZONAS[g].includes(z)) || null
+// Zonas amplias (se puede afinar más adelante). El profesional elige en cuáles trabaja;
+// el cliente elige una y escribe su localidad o barrio.
+export const ZONAS = [
+  { id: 'Madrid capital', ejemplos: 'Todos los distritos' },
+  { id: 'Zona Norte', ejemplos: 'Alcobendas, San Sebastián de los Reyes, Tres Cantos, Colmenar Viejo, Algete' },
+  { id: 'Zona Este', ejemplos: 'Coslada, San Fernando de Henares, Torrejón, Alcalá de Henares, Mejorada, Velilla' },
+  { id: 'Zona Sur', ejemplos: 'Getafe, Leganés, Fuenlabrada, Alcorcón, Móstoles, Parla, Pinto, Valdemoro' },
+  { id: 'Zona Sureste', ejemplos: 'Rivas, Arganda, Chinchón, Aranjuez, Morata, Colmenar de Oreja, Villarejo' },
+  { id: 'Zona Oeste', ejemplos: 'Pozuelo, Majadahonda, Las Rozas, Boadilla, Villaviciosa de Odón' },
+  { id: 'Sierra', ejemplos: 'Collado Villalba, Galapagar, Torrelodones, Guadarrama, Sierra Norte' },
+]
+export const zonasDe = (p) => (p?.zones?.length ? p.zones : p?.zone ? [p.zone] : [])
+export const lugar = (x) => [x.town, x.zone].filter(Boolean).join(', ')
 
 export const URGENCIA = [
   { id: 'flexible', nombre: 'Sin prisa' },

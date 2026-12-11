@@ -1,6 +1,5 @@
 // Backend REAL con Supabase (cuentas, base de datos y fotos compartidas entre usuarios).
 import { createClient } from '@supabase/supabase-js'
-import { grupoDeZona } from '../config'
 import { resizeImage } from '../lib/image'
 
 export function makeSupabaseApi(url, key) {
@@ -26,8 +25,8 @@ export function makeSupabaseApi(url, key) {
       if (!id) return null
       return ok(await sb.from('profiles_rated').select('*').eq('id', id).maybeSingle())
     },
-    async signUp({ email, password, name, role, zone }) {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, role, zone } } })
+    async signUp({ email, password, name, role, zone, town }) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, role, zone, town } } })
       if (error) throw new Error(error.message)
       if (!data.session) return { needsConfirm: true }
       return data.user
@@ -50,11 +49,8 @@ export function makeSupabaseApi(url, key) {
     async listPros({ category, zone } = {}) {
       let q = sb.from('profiles_rated').select('*').eq('role', 'pro')
       if (category) q = q.contains('trades', [category])
-      let rows = ok(await q)
-      if (zone) {
-        const g = grupoDeZona(zone)
-        rows = rows.filter((p) => grupoDeZona(p.zone) === g)
-      }
+      if (zone) q = q.contains('zones', [zone])
+      const rows = ok(await q)
       return rows.sort((a, b) => (b.rating || 0) - (a.rating || 0))
     },
     async uploadPhoto(file) {
@@ -80,10 +76,8 @@ export function makeSupabaseApi(url, key) {
     async listOpenUrgencias() {
       const id = await uidNow()
       const me = ok(await sb.from('profiles').select('*').eq('id', id).single())
-      if (!me.trades.length) return []
-      const rows = ok(await sb.from('jobs').select('*').eq('type', 'urgencia').eq('status', 'abierta').in('category', me.trades).order('created_at', { ascending: false }))
-      const g = grupoDeZona(me.zone)
-      return rows.filter((j) => grupoDeZona(j.zone) === g)
+      if (!me.trades.length || !me.zones.length) return []
+      return ok(await sb.from('jobs').select('*').eq('type', 'urgencia').eq('status', 'abierta').in('category', me.trades).in('zone', me.zones).order('created_at', { ascending: false }))
     },
     async respondJob(id, accept) {
       ok(await sb.rpc('respond_job', { job: id, accept }))

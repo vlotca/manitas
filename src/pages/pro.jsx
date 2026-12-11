@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { api } from '../api'
-import { catNombre, grupoDeZona } from '../config'
+import { catNombre, zonasDe } from '../config'
 import { Header, useLoad, useSession, go } from '../ui'
 import { JobRow } from './jobs'
 
@@ -29,7 +29,7 @@ export function ProHome() {
     refresh()
   }
 
-  const incompleto = !me.trades?.length || !me.zone
+  const incompleto = !me.trades?.length || !zonasDe(me).length
   return (
     <>
       <Header title={`Hola, ${me.name.split(' ')[0]}`} />
@@ -43,7 +43,7 @@ export function ProHome() {
           <span className="sw" />
           <div>
             <b>{me.available ? 'Disponible para urgencias' : 'No disponible para urgencias'}</b>
-            <small>{me.available ? `Recibes avisos de ${grupoDeZona(me.zone) || 'tu zona'}` : 'Actívalo cuando puedas salir ya'}</small>
+            <small>{me.available ? `Recibes avisos de: ${zonasDe(me).join(', ') || 'elige zonas en tu perfil'}` : 'Actívalo cuando puedas salir ya'}</small>
           </div>
         </button>
 

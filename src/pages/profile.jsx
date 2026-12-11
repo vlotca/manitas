@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { api } from '../api'
-import { CATEGORIAS, textoCobro } from '../config'
+import { CATEGORIAS, ZONAS, textoCobro, zonasDe } from '../config'
 import { Header, PhotoPicker, Stars, useSession, go } from '../ui'
 import { ZoneSelect } from './auth'
 
 export function MyProfile() {
   const { me, refresh } = useSession()
-  const [f, setF] = useState({ name: me.name, phone: me.phone || '', zone: me.zone || '', trades: me.trades || [], bio: me.bio || '', photos: me.photos || [] })
+  const [f, setF] = useState({ name: me.name, phone: me.phone || '', zone: me.zone || '', zones: zonasDe(me), town: me.town || '', trades: me.trades || [], bio: me.bio || '', photos: me.photos || [] })
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
+  const toggleZone = (id) => set('zones')(f.zones.includes(id) ? f.zones.filter((z) => z !== id) : [...f.zones, id])
   const toggleTrade = (id) => set('trades')(f.trades.includes(id) ? f.trades.filter((t) => t !== id) : [...f.trades, id])
   const isPro = me.role === 'pro'
 
@@ -17,7 +18,7 @@ export function MyProfile() {
     e.preventDefault()
     setErr('')
     try {
-      await api.updateProfile(isPro ? f : { name: f.name, phone: f.phone, zone: f.zone })
+      await api.updateProfile(isPro ? { ...f, zone: f.zones[0] || f.zone } : { name: f.name, phone: f.phone, zone: f.zone, town: f.town })
       await refresh()
       setMsg('Guardado ✓')
       setTimeout(() => setMsg(''), 2000)
@@ -47,9 +48,19 @@ export function MyProfile() {
         <form className="form" onSubmit={save}>
           <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
           <label>Teléfono<input type="tel" value={f.phone} onChange={set('phone')} placeholder="Se muestra solo cuando hay trabajo aceptado" /></label>
-          <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>
+          {!isPro && <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>}
+          <label>Localidad o barrio<input value={f.town} onChange={set('town')} placeholder="Ej.: Coslada, Usera, Chinchón…" /></label>
           {isPro && (
             <>
+              <label>Zonas donde trabajas
+                <div className="tags">
+                  {ZONAS.map((z) => (
+                    <button type="button" key={z.id} className={'tag sel ' + (f.zones.includes(z.id) ? 'on' : '')} onClick={() => toggleZone(z.id)}>
+                      {z.id}
+                    </button>
+                  ))}
+                </div>
+              </label>
               <label>Oficios
                 <div className="tags">
                   {CATEGORIAS.map((c) => (

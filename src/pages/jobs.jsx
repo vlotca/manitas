@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA } from '../config'
+import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, lugar } from '../config'
 import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading } from '../ui'
 
 export function JobRow({ j }) {
@@ -10,7 +10,7 @@ export function JobRow({ j }) {
       <div className="grow">
         <b>{j.type === 'urgencia' ? '🚨 ' : ''}{catNombre(j.category)}</b>
         <div className="small muted ellipsis">{j.description}</div>
-        <div className="small muted">📍 {j.zone} · {fecha(j.created_at)}</div>
+        <div className="small muted">📍 {lugar(j)} · {fecha(j.created_at)}</div>
       </div>
       <StatusBadge status={j.status} />
     </div>
@@ -73,7 +73,7 @@ export function JobDetail({ id }) {
           <div className="row"><StatusBadge status={j.status} /><span className="small muted">{fecha(j.created_at)}</span></div>
           <p>{j.description}</p>
           <Gallery photos={j.photos} />
-          <div className="small muted">📍 {j.zone}{j.urgency && j.type !== 'urgencia' ? ' · ' + (URGENCIA.find((u) => u.id === j.urgency)?.nombre || '') : ''}</div>
+          <div className="small muted">📍 {lugar(j)}{j.urgency && j.type !== 'urgencia' ? ' · ' + (URGENCIA.find((u) => u.id === j.urgency)?.nombre || '') : ''}</div>
           {j.price && <div className="price sm"><span>Precio de salida</span><b>{j.price} €</b><small>{TEXTO_PRECIO_URGENCIA}</small></div>}
         </div>
 

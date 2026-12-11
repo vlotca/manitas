@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
-import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, catNombre, catIcono, grupoDeZona } from '../config'
+import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, catNombre, catIcono, lugar, zonasDe } from '../config'
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, StatusBadge } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
@@ -55,7 +55,6 @@ export function ProList({ query }) {
           </select>
           <ZoneSelect value={zone} onChange={setZone} placeholder="Todas las zonas" />
         </div>
-        {zone && <p className="muted small">Mostrando zona «{grupoDeZona(zone)}»</p>}
         {pros.loading && <Loading />}
         {pros.data?.length === 0 && <p className="muted center pad">No hay profesionales en esta zona todavía. Prueba otra zona o usa URGENCIA.</p>}
         {pros.data?.map((p) => <ProCard key={p.id} p={p} />)}
@@ -71,7 +70,7 @@ export function ProCard({ p }) {
       <div className="grow">
         <b>{p.name}</b>
         <div><Stars value={p.rating} count={p.reviews_count} /></div>
-        <div className="small muted">📍 {p.zone} · {p.trades.map(catIcono).join(' ')}</div>
+        <div className="small muted">📍 {lugar(p)} · {p.trades.map(catIcono).join(' ')}</div>
       </div>
       {p.available && <span className="dot" title="Disponible" />}
     </div>
@@ -94,10 +93,11 @@ export function ProProfile({ id }) {
             <div className="grow">
               <b>{x.name}</b>
               <div><Stars value={x.rating} count={x.reviews_count} /></div>
-              <div className="small muted">📍 {x.zone}{x.available ? ' · 🟢 Disponible' : ''}</div>
+              <div className="small muted">📍 {lugar(x)}{x.available ? ' · 🟢 Disponible' : ''}</div>
             </div>
           </div>
           <div className="tags">{x.trades.map((t) => <span key={t} className="tag">{catIcono(t)} {catNombre(t)}</span>)}</div>
+          <p className="small muted">Trabaja en: {zonasDe(x).join(', ')}</p>
           {x.bio && <p>{x.bio}</p>}
         </div>
         {x.photos?.length > 0 && (<><h2>Trabajos realizados</h2><Gallery photos={x.photos} /></>)}
@@ -122,7 +122,7 @@ export function ProProfile({ id }) {
 export function NewJob({ proId, urgent }) {
   const { me } = useSession()
   const pro = useLoad(() => (proId ? api.getProfile(proId) : null), [proId])
-  const [f, setF] = useState({ category: '', description: '', zone: me.zone || '', urgency: 'semana', photos: [] })
+  const [f, setF] = useState({ category: '', description: '', zone: me.zone || '', town: me.town || '', urgency: 'semana', photos: [] })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
@@ -140,6 +140,7 @@ export function NewJob({ proId, urgent }) {
         category: f.category,
         description: f.description,
         zone: f.zone,
+        town: f.town,
         urgency: urgent ? 'urgente' : f.urgency,
         photos: f.photos,
         price,
@@ -175,6 +176,7 @@ export function NewJob({ proId, urgent }) {
           </label>
           <label>Fotos (ayudan mucho)<PhotoPicker photos={f.photos} setPhotos={set('photos')} /></label>
           <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>
+          <label>Localidad o barrio<input value={f.town} onChange={set('town')} required placeholder="Ej.: Coslada, Usera, Chinchón…" /></label>
           {!urgent && (
             <label>¿Para cuándo?
               <div className="seg">
