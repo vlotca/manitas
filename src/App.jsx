@@ -1,15 +1,17 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, lazy, Suspense } from 'react'
 import { api } from './api'
 import { SessionCtx, useRoute, Loading, go, useLoad } from './ui'
 import { Login, NewPassword } from './pages/auth'
-import { Legal } from './pages/legal'
 import { MfaChallenge } from './pages/mfa'
 import { ClientHome, ProList, ProProfile, NewJob } from './pages/client'
 import { ProHome } from './pages/pro'
 import { Jobs, JobDetail } from './pages/jobs'
 import { MyProfile, DeleteAccount } from './pages/profile'
-import { Admin } from './pages/admin'
 import { refreshPush } from './lib/push'
+
+// Pantallas poco usadas: se descargan solo al abrirlas
+const Legal = lazy(() => import('./pages/legal').then((m) => ({ default: m.Legal })))
+const Admin = lazy(() => import('./pages/admin').then((m) => ({ default: m.Admin })))
 
 export default function App() {
   const [me, setMe] = useState(undefined)
@@ -44,7 +46,7 @@ export default function App() {
   }, [me?.id])
 
   // Páginas públicas (sin cuenta)
-  if (path === '/legal') return <div className="page"><SessionCtx.Provider value={me ? { me, refresh } : null}><Legal /></SessionCtx.Provider></div>
+  if (path === '/legal') return <div className="page"><SessionCtx.Provider value={me ? { me, refresh } : null}><Suspense fallback={<Loading />}><Legal /></Suspense></SessionCtx.Provider></div>
   if (me === undefined) return <Loading />
   if (seg[0] === 'p' && !me?.id) return <div className="page"><SessionCtx.Provider value={null}><ProProfile id={seg[1]} /></SessionCtx.Provider></div>
 
@@ -69,7 +71,7 @@ export default function App() {
 
   return (
     <SessionCtx.Provider value={{ me, refresh }}>
-      <div className="page" key={path}>{page}</div>
+      <div className="page" key={path}><Suspense fallback={<Loading />}>{page}</Suspense></div>
       <TabBar tab={tab} />
     </SessionCtx.Provider>
   )

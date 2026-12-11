@@ -39,8 +39,14 @@ export function useLoad(fn, deps = [], every = 0) {
     set((s) => ({ ...s, loading: true }))
     reload()
     if (!every) return
-    const t = setInterval(reload, every)
-    return () => clearInterval(t)
+    // Con la app en segundo plano no se consulta (ahorra batería y datos); al volver se actualiza al momento
+    const t = setInterval(() => document.hidden || reload(), every)
+    const vis = () => document.hidden || reload()
+    document.addEventListener('visibilitychange', vis)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', vis)
+    }
   }, deps) // eslint-disable-line
   return { ...state, reload }
 }
@@ -114,7 +120,7 @@ export function PhotoPicker({ photos, setPhotos, max = 6 }) {
       <div className="photos">
         {photos.map((p, i) => (
           <div key={i} className="ph">
-            <img src={p} alt="" />
+            <img src={p} alt="" loading="lazy" decoding="async" />
             <button type="button" onClick={() => setPhotos(photos.filter((_, j) => j !== i))}>×</button>
           </div>
         ))}
@@ -138,7 +144,7 @@ export function Gallery({ photos }) {
       <div className="photos">
         {photos.map((p, i) => (
           <div key={i} className="ph" onClick={() => setOpen(p)}>
-            <img src={p} alt="" />
+            <img src={p} alt="" loading="lazy" decoding="async" />
           </div>
         ))}
       </div>
@@ -159,7 +165,7 @@ export const Loading = () => <p className="muted center pad">Cargando…</p>
 export function Avatar({ p, size }) {
   return (
     <div className={'avatar ' + (size || '')}>
-      {p.avatar ? <img src={p.avatar} alt="" /> : (p.name || '?')[0]}
+      {p.avatar ? <img src={p.avatar} alt="" loading="lazy" decoding="async" /> : (p.name || '?')[0]}
     </div>
   )
 }

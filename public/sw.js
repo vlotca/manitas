@@ -1,18 +1,40 @@
 // Service worker: instalar la app, abrirla sin conexión y recibir avisos.
-const CACHE = 'manitas-v3'
-self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))
+const CACHE = 'manitas-v4'
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './logo.svg']
+self.addEventListener('install', (e) => {
+  self.skipWaiting()
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}))
+})
+self.addEventListener('activate', (e) =>
+  e.waitUntil(
+    caches.keys()
+      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  )
+)
+const guardar = (req, res) => {
+  if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)) }
+  return res
+}
 self.addEventListener('fetch', (e) => {
   const req = e.request
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return
+  const url = new URL(req.url)
+  if (req.method !== 'GET' || url.origin !== location.origin) return
+  // Archivos con huella (assets/…): nunca cambian, se sirven del móvil al instante
+  if (url.pathname.includes('/assets/')) {
+    e.respondWith(caches.match(req).then((r) => r || fetch(req).then((res) => guardar(req, res))))
+    return
+  }
+  // Página e iconos: se intenta la red, pero con mala cobertura a los 3 s se abre la copia guardada
   e.respondWith(
-    fetch(req)
-      .then((res) => {
-        const copy = res.clone()
-        caches.open(CACHE).then((c) => c.put(req, copy))
-        return res
-      })
-      .catch(() => caches.match(req).then((r) => r || caches.match('./')))
+    new Promise((resolve) => {
+      let hecho = false
+      const copia = () => caches.match(req).then((r) => r || caches.match('./'))
+      const t = setTimeout(() => copia().then((r) => { if (r && !hecho) { hecho = true; resolve(r) } }), 3000)
+      fetch(req)
+        .then((res) => { clearTimeout(t); guardar(req, res); if (!hecho) { hecho = true; resolve(res) } })
+        .catch(() => { clearTimeout(t); copia().then((r) => { if (!hecho) { hecho = true; resolve(r || Response.error()) } }) })
+    })
   )
 })
 

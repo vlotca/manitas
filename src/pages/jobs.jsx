@@ -5,7 +5,7 @@ import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go
 
 export function JobRow({ j, badge }) {
   return (
-    <div className="card job" onClick={() => go(`/trabajo/${j.id}`)}>
+    <div className="card job" role="link" tabIndex={0} onClick={() => go(`/trabajo/${j.id}`)} onKeyDown={(e) => e.key === 'Enter' && go(`/trabajo/${j.id}`)}>
       <span className="ico">{catIcono(j.category)}</span>
       <div className="grow">
         <b>{j.type === 'urgencia' ? '🚨 ' : ''}{catNombre(j.category)}</b>
@@ -96,7 +96,7 @@ export function JobDetail({ id }) {
           <div className="row"><StatusBadge status={j.status} /><span className="small muted">{fecha(j.created_at)}</span></div>
           <p>{j.description}</p>
           <Gallery photos={j.photos} />
-          <div className="small muted">📍 {lugar(j)}{j.urgency && j.type !== 'urgencia' ? ' · ' + (URGENCIA.find((u) => u.id === j.urgency)?.nombre || '') : ''}</div>
+          <div className="small muted">📍 {lugar(j)}{j.urgency && j.type !== 'urgencia' && !j.disponible ? ' · ' + (URGENCIA.find((u) => u.id === j.urgency)?.nombre || '') : ''}</div>
           {j.disponible && <div className="disp-box">🕒 <span><span className="small">{j.type === 'urgencia' ? 'El cliente está disponible' : 'Horario para la visita'}</span><b>{j.disponible}</b></span></div>}
           {address.data ? (
             <div className="small">🏠 <b>{address.data}</b>{' '}
@@ -137,7 +137,7 @@ export function JobDetail({ id }) {
               <div><b>{nombreCompleto(other.data)}</b> <Verified p={other.data} /></div>
               <Stars value={other.data.rating} count={other.data.reviews_count} />
             </div>
-            {chatOpen && phone.data && <a className="btn sm" href={`tel:${phone.data.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>📞</a>}
+            {chatOpen && phone.data && <a className="btn sm" href={`tel:${phone.data.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()} aria-label="Llamar">📞</a>}
           </div>
         )}
         {isClient && other.data?.role === 'pro' && chatOpen && <FavButton proId={other.data.id} block />}
@@ -384,7 +384,7 @@ function Chat({ jobId }) {
         {msgs.data?.length === 0 && <p className="muted small">Escribe para acordar día, hora y presupuesto.</p>}
         {msgs.data?.map((m) => (
           <div key={m.id} className={'msg ' + (m.sender_id === me.id ? 'me' : '')}>
-            {m.photo && <img src={m.photo} alt="" onClick={() => setZoom(m.photo)} />}
+            {m.photo && <img src={m.photo} loading="lazy" decoding="async" alt="" onClick={() => setZoom(m.photo)} />}
             {m.text}
             <small>{fecha(m.created_at)}</small>
           </div>
