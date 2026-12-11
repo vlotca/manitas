@@ -224,6 +224,15 @@ export function makeSupabaseApi(url, key) {
     async setStatus(id, status) {
       ok(await sb.rpc('set_job_status', { job: id, new_status: status }))
     },
+    async ausenciasCliente(jobId) {
+      return ok(await sb.rpc('ausencias_cliente', { job: jobId }))
+    },
+    async reportarAusencia(jobId) {
+      ok(await sb.rpc('reportar_ausencia', { job: jobId }))
+    },
+    async disputarAusencia(jobId) {
+      ok(await sb.rpc('disputar_ausencia', { job: jobId }))
+    },
     async marcarCumplido(jobId, ok_) {
       ok(await sb.rpc('marcar_cumplido', { job: jobId, ok: ok_ }))
     },

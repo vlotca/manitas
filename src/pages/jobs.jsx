@@ -51,6 +51,7 @@ export function JobDetail({ id }) {
   const other = useLoad(() => (otherId ? api.getProfile(otherId) : null), [otherId])
   const contactable = j && ['aceptado', 'terminado'].includes(j.status)
   const address = useLoad(() => (j ? api.getAddress(j.id) : null), [j?.id, j?.status])
+  const ausencias = useLoad(() => (j && j.client_id !== me.id ? api.ausenciasCliente(j.id) : null), [j?.id])
   const phone = useLoad(() => (contactable ? api.getContact(j.id) : null), [contactable, j?.id])
   const offers = useLoad(() => (j && isClient && j.type === 'directa' ? api.listOffers(j.id) : null), [j?.id, j?.status, isClient], 15000)
   const myOffer = useLoad(() => (j && !isClient && j.type === 'directa' && j.status === 'pendiente' ? api.myOfferFor(j.id) : null), [j?.id, j?.status, isClient])
@@ -117,7 +118,7 @@ export function JobDetail({ id }) {
             {pendientes.length > 0 && <p className="small muted">El primero que acepte se queda el trabajo. Tienen {HORAS_OFERTA} h para responder.</p>}
             {puedeAmpliar && (
               <button className="btn primary" style={{ marginTop: 8, width: '100%' }} onClick={() => act(() => api.sendOffers(j.id))}>
-                Enviar a otros 3 profesionales
+                Enviar a otros profesionales
               </button>
             )}
           </div>
@@ -135,6 +136,32 @@ export function JobDetail({ id }) {
           </div>
         )}
         {isClient && other.data?.role === 'pro' && chatOpen && <FavButton proId={other.data.id} block />}
+
+        {!isClient && ausencias.data > 0 && (
+          <p className="small warn-text">⚠️ Este cliente no estuvo en casa en {ausencias.data} {ausencias.data === 1 ? 'visita reciente' : 'visitas recientes'}. Llámale antes de ir.</p>
+        )}
+        {!isClient && j.status === 'aceptado' && (
+          <div className="card">
+            {phone.data && <a className="btn primary" style={{ width: '100%' }} href={`tel:${phone.data.replace(/\s/g, '')}`}>📞 Llamar al cliente antes de ir</a>}
+            {!j.ausencia && (
+              <button className="btn" style={{ width: '100%', marginTop: 8 }}
+                onClick={() => confirm('¿Llamaste al cliente antes de ir? Márcalo solo si fuiste a la dirección y no había nadie. El cliente recibirá un aviso y podrá negarlo.') && act(() => api.reportarAusencia(j.id))}>
+                🚪 Fui y el cliente no estaba
+              </button>
+            )}
+            {j.ausencia === 'reportada' && <p className="small muted center">Has indicado que el cliente no estaba. Podéis hablar por el chat para quedar otro día.</p>}
+            {j.ausencia === 'disputada' && <p className="small muted center">El cliente dice que sí estaba. Lo revisará el administrador.</p>}
+          </div>
+        )}
+        {isClient && j.ausencia === 'reportada' && (
+          <div className="card warn">
+            <b>El profesional indica que fue y no estabas.</b> Si es así, llámale o escríbele para quedar otro día. Si no estabas varias veces, durante un tiempo no podrás pedir urgencias.
+            <div className="row" style={{ marginTop: 8 }}>
+              {phone.data && <a className="btn primary grow" href={`tel:${phone.data.replace(/\s/g, '')}`}>📞 Llamar</a>}
+              <button className="btn grow" onClick={() => confirm('¿Seguro que estabas en casa? Lo revisará el administrador.') && act(() => api.disputarAusencia(j.id))}>Sí estaba</button>
+            </div>
+          </div>
+        )}
 
         {plazoDe(j) && j.status === 'aceptado' && j.cumplido == null && (
           <p className="small center muted">⏱ Plazo para ir: hasta el {plazoDe(j).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>

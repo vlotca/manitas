@@ -155,7 +155,7 @@ export function ProProfile({ id }) {
 export function NewJob({ proId, urgent, query }) {
   const { me, refresh } = useSession()
   const pro = useLoad(() => (proId ? api.getProfile(proId) : null), [proId])
-  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', urgency: 'semana', photos: [], disponible: urgent ? 'Ahora, estoy en casa' : '' })
+  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', urgency: 'semana', photos: [], phone: '', disponible: urgent ? 'Ahora, estoy en casa' : '' })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const habitual = direccionDe(me.direccion)
@@ -173,6 +173,11 @@ export function NewJob({ proId, urgent, query }) {
     try {
       if (!dir) throw new Error('Elige tu dirección de la lista y pon el número.')
       const { zone, town, address } = dir
+      if (!me.phone) {
+        if (!/^[+\d][\d\s]{8,}$/.test(f.phone.trim())) throw new Error('Pon un teléfono válido para que el profesional pueda llamarte.')
+        await api.updateProfile({ phone: f.phone.trim() })
+        refresh()
+      }
       if (otra && guardar && dir.data) await api.updateProfile({ direccion: dir.data }).then(refresh).catch(() => {})
       const j = await api.createJob(
         {
@@ -239,6 +244,12 @@ export function NewJob({ proId, urgent, query }) {
               )}
               {habitual && <button type="button" className="link" onClick={() => { setOtra(false); setDir(habitual) }}>Usar mi dirección: {textoDireccion(me.direccion)}</button>}
             </>
+          )}
+          {!me.phone && (
+            <label>Tu teléfono
+              <input type="tel" value={f.phone} onChange={set('phone')} required autoComplete="tel" placeholder="Para que el profesional te llame antes de ir" />
+              <small className="muted" style={{ fontWeight: 400 }}>Solo lo verá el profesional que acepte el trabajo. Se guarda en tu perfil.</small>
+            </label>
           )}
           <label>¿Cuándo estás disponible?
             <input value={f.disponible} onChange={set('disponible')} required maxLength={120} placeholder="Ej.: lunes a viernes de 17 a 20 h, sábado mañana" />
