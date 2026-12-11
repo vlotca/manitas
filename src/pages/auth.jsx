@@ -48,7 +48,7 @@ export function Login({ onDone }) {
   return (
     <div className="login">
       <div className="brand">
-        <div className="logo">🏠</div>
+        <img className="logo" src="./logo.svg" alt="" />
         <h1>{APP_NAME}</h1>
         <p>Reparaciones y reformas pequeñas en Madrid y alrededores</p>
       </div>

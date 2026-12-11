@@ -66,7 +66,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--or); border
 /* Login */
 .login { padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
 .brand { text-align: center; }
-.brand .logo { font-size: 2.6rem; background: var(--or); width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; margin: 8px auto; }
+.brand .logo { width: 84px; height: 84px; margin: 8px auto; }
 .brand h1 { margin: 4px 0; color: var(--or); }
 .brand p { margin: 0; color: var(--mut); }
 .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
