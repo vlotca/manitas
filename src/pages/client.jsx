@@ -8,7 +8,7 @@ import { JobRow } from './jobs'
 export function ClientHome() {
   const { me } = useSession()
   const jobs = useLoad(() => api.listMyJobs(), [], 15000)
-  const activos = (jobs.data || []).filter((j) => ['pendiente', 'abierta', 'aceptado'].includes(j.status))
+  const activos = (jobs.data || []).filter((j) => ['pendiente', 'abierta', 'aceptado', 'caducada'].includes(j.status))
   return (
     <>
       <Header title={`Hola, ${me.name.split(' ')[0]}`} />

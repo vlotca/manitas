@@ -9,6 +9,7 @@ export function ProHome() {
   const urg = useLoad(() => (me.available ? api.listOpenUrgencias() : []), [me.available], 10000)
   const offers = useLoad(() => api.listMyOffers(), [], 10000)
   const jobs = useLoad(() => api.listMyJobs(), [], 15000)
+  const activity = useLoad(() => api.myActivity(), [])
   const enCurso = (jobs.data || []).filter((j) => j.status === 'aceptado')
   const solicitudes = (offers.data || []).filter((o) => o.job?.status === 'pendiente')
 
@@ -34,6 +35,12 @@ export function ProHome() {
         {incompleto && (
           <div className="card warn" onClick={() => go('/perfil')}>
             Completa tu perfil (oficios y zonas) para recibir trabajos. <b>Ir al perfil ›</b>
+          </div>
+        )}
+        {activity.data?.sin_responder > 0 && (
+          <div className="card warn">
+            <b>Has dejado sin responder {activity.data.sin_responder} {activity.data.sin_responder === 1 ? 'solicitud' : 'solicitudes'} este mes.</b>{' '}
+            Si no respondes (aunque sea para rechazar), recibirás menos solicitudes{activity.data.sin_responder >= 3 ? ' y no te llegarán urgencias' : ''}. Activa los avisos para no perderte ninguna.
           </div>
         )}
         <PushCard text="Activa los avisos para recibir solicitudes y urgencias aunque tengas la app cerrada." />

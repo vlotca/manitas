@@ -195,7 +195,7 @@ function PushSettings() {
 
 // Borrar cuenta: varios pasos para no hacerlo por error
 export function DeleteAccount() {
-  const { refresh } = useSession()
+  useSession()
   const [ok1, setOk1] = useState(false)
   const [word, setWord] = useState('')
   const [pw, setPw] = useState('')
@@ -216,8 +216,8 @@ export function DeleteAccount() {
     try {
       await api.reauth(pw, code)
       await api.deleteAccount()
-      go('/')
-      refresh()
+      location.hash = '/'
+      location.reload()
     } catch (e) {
       setErr(e.message)
       setBusy(false)

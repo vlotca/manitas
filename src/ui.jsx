@@ -87,6 +87,7 @@ const ESTADOS = {
   rechazado: ['Rechazado', 'grey'],
   terminado: ['Terminado', 'blue'],
   cancelado: ['Cancelado', 'grey'],
+  caducada: ['Caducada', 'grey'],
 }
 export const StatusBadge = ({ status }) => <span className={'badge ' + ESTADOS[status]?.[1]}>{ESTADOS[status]?.[0] || status}</span>
 

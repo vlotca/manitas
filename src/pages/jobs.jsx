@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, HORAS_OFERTA, lugar } from '../config'
+import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, HORAS_OFERTA, MINUTOS_URGENCIA, lugar } from '../config'
 import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading, Avatar, Verified, ReportBlock } from '../ui'
 
 export function JobRow({ j, badge }) {
@@ -20,7 +20,7 @@ export function JobRow({ j, badge }) {
 export function Jobs() {
   const jobs = useLoad(() => api.listMyJobs(), [], 15000)
   const [tab, setTab] = useState('activos')
-  const act = ['pendiente', 'abierta', 'aceptado']
+  const act = ['pendiente', 'abierta', 'aceptado', 'caducada']
   const list = (jobs.data || []).filter((j) => (tab === 'activos' ? act.includes(j.status) : !act.includes(j.status)))
   return (
     <>
@@ -38,6 +38,7 @@ export function Jobs() {
   )
 }
 
+const minutosRestantes = (j) => Math.ceil((new Date(j.created_at).getTime() + MINUTOS_URGENCIA * 60e3 - Date.now()) / 60e3)
 const caducada = (o) => o.status === 'pendiente' && Date.now() - new Date(o.created_at) > HORAS_OFERTA * 3600e3
 const OFERTA = { pendiente: 'Esperando respuesta', aceptada: '✅ Aceptada', rechazada: 'Rechazada', expirada: 'Sin respuesta' }
 
@@ -135,13 +136,26 @@ export function JobDetail({ id }) {
               <p className="small muted center">Se ha enviado a varios profesionales: el primero que acepta se lo queda.</p>
             </>
           )}
-          {!isClient && j.status === 'abierta' && <button className="btn danger" onClick={takeUrgencia}>Me lo quedo · voy para allá</button>}
+          {!isClient && j.status === 'abierta' && minutosRestantes(j) > 0 && <button className="btn danger" onClick={takeUrgencia}>Me lo quedo · voy para allá</button>}
           {isClient && ['pendiente', 'abierta'].includes(j.status) && (
             <button className="btn" onClick={() => confirm('¿Cancelar la solicitud?') && act(() => api.setStatus(j.id, 'cancelado'))}>Cancelar solicitud</button>
           )}
           {j.status === 'aceptado' && <button className="btn primary" onClick={() => confirm('¿Marcar el trabajo como terminado?') && act(() => api.setStatus(j.id, 'terminado'))}>Marcar como terminado</button>}
         </div>
-        {j.status === 'abierta' && isClient && <p className="muted small center">Avisando a profesionales cercanos… Esta pantalla se actualiza sola.</p>}
+        {j.status === 'abierta' && (
+          <p className="muted small center">
+            {isClient ? 'Avisando a profesionales cercanos… ' : ''}
+            {minutosRestantes(j) > 0 ? `Caduca en ${minutosRestantes(j)} min.` : 'Caducando…'}
+          </p>
+        )}
+        {j.status === 'caducada' && isClient && (
+          <div className="card form">
+            <b>Nadie ha podido aceptar tu urgencia en {MINUTOS_URGENCIA} minutos</b>
+            <button className="btn danger" onClick={() => act(() => api.reopenUrgencia(j.id))}>Volver a avisar ({MINUTOS_URGENCIA} min más)</button>
+            <button className="btn primary" onClick={() => act(() => api.urgenciaADirecta(j.id))}>Pedir presupuesto normal a 3 profesionales</button>
+          </div>
+        )}
+        {j.status === 'caducada' && !isClient && <p className="muted center">Esta urgencia ha caducado.</p>}
         {err && <p className="error">{err}</p>}
 
         {chatOpen && <Quotes job={j} isClient={isClient} />}

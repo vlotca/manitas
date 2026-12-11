@@ -1,6 +1,7 @@
 // Backend con Supabase (cuentas, base de datos, fotos y avisos).
 import { createClient } from '@supabase/supabase-js'
 import { resizeImage } from '../lib/image'
+import { MINUTOS_URGENCIA } from '../config'
 
 export function makeSupabaseApi(url, key) {
   const sb = createClient(url, key)
@@ -80,7 +81,7 @@ export function makeSupabaseApi(url, key) {
     },
     async deleteAccount() {
       ok(await sb.rpc('delete_my_account'))
-      await sb.auth.signOut()
+      await sb.auth.signOut({ scope: 'local' })
     },
 
     // ─── Verificación en 2 pasos ───
@@ -184,10 +185,19 @@ export function makeSupabaseApi(url, key) {
       const me = ok(await sb.rpc('my_profile'))[0]
       if (!me || !me.trades.length || !me.zones.length) return []
       const [rows, blocked] = await Promise.all([
-        sb.from('jobs').select('*').eq('type', 'urgencia').eq('status', 'abierta').in('category', me.trades).in('zone', me.zones).order('created_at', { ascending: false }).then(ok),
+        sb.from('jobs').select('*').eq('type', 'urgencia').eq('status', 'abierta').in('category', me.trades).in('zone', me.zones).gt('created_at', new Date(Date.now() - MINUTOS_URGENCIA * 60e3).toISOString()).order('created_at', { ascending: false }).then(ok),
         myBlocks(),
       ])
       return rows.filter((j) => j.client_id !== me.id && !blocked.includes(j.client_id))
+    },
+    async reopenUrgencia(id) {
+      ok(await sb.rpc('reopen_urgencia', { job: id }))
+    },
+    async urgenciaADirecta(id) {
+      return ok(await sb.rpc('urgencia_a_directa', { job: id }))
+    },
+    async myActivity() {
+      return ok(await sb.rpc('my_activity'))
     },
     async acceptUrgencia(id) {
       return ok(await sb.rpc('accept_urgencia', { job: id }))

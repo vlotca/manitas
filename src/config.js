@@ -76,3 +76,6 @@ export const VAPID_PUBLIC_KEY = 'BEScRZO_6dBdHQr49RfH9z7ErMwltKidrDFORId4ksmrc6d
 
 // Horas que tiene un profesional para responder una solicitud (igual que offer_hours() en la base de datos)
 export const HORAS_OFERTA = 24
+
+// Minutos que dura una urgencia abierta (igual que urgencia_minutes() en la base de datos)
+export const MINUTOS_URGENCIA = 30
