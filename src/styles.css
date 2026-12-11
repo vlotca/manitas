@@ -198,3 +198,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--or); text-de
 .share-btn.instagram { background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af); } .share-btn.youtube { background: #ff0000; }
 .share-btn.tiktok { background: #111; } .share-btn.copy { grid-column: span 2; background: #fff; color: var(--ink); border: 1px solid var(--line); }
 .warn-text { color: #8a6100; background: #fff7e0; border-radius: 8px; padding: 8px 10px; margin: 0; }
+.addr-sel.col { flex-direction: column; align-items: stretch; gap: 10px; }
+.addr-sel.col .row label { font-weight: 600; font-size: 0.85rem; display: flex; flex-direction: column; gap: 4px; }
+.addr-sel.col input { background: #fff; }

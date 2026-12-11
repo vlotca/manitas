@@ -13,6 +13,7 @@ export const direccionDe = (d) => (d && (d.manual ? d.address && d.zone : d.call
 export function AddressPicker({ initial, onChange, required = true, nota = 'Solo la ven los profesionales a los que llega tu solicitud.' }) {
   const ini = initial && !initial.manual && initial.calle ? { ...initial, zone: ZONAS.some((z) => z.id === initial.zone) ? initial.zone : zonaPorCP(initial.cp) } : null
   const [sel, setSel] = useState(ini)
+  const [editando, setEditando] = useState(false)
   const [q, setQ] = useState('')
   const [list, setList] = useState([])
   const [buscando, setBuscando] = useState(false)
@@ -55,26 +56,44 @@ export function AddressPicker({ initial, onChange, required = true, nota = 'Solo
       </>
     )
 
-  if (sel)
+  if (sel && !editando && sel.numero?.trim() && sel.zone)
     return (
       <div className="field">
         <span className="field-label">Dirección</span>
         <div className="addr-sel">
           <div className="grow">
-            <b>{sel.calle}</b>
+            <b>{sel.calle} {sel.numero}{sel.piso ? ', ' + sel.piso : ''}</b>
             <div className="small muted">{[sel.cp, sel.town].filter(Boolean).join(' ')}{sel.zone && sel.zone !== sel.town ? ' · ' + sel.zone : ''}</div>
           </div>
-          <button type="button" className="link" onClick={() => { setSel(null); setQ('') }}>Cambiar</button>
+          <button type="button" className="link" onClick={() => setEditando(true)}>Editar</button>
         </div>
-        <div className="row">
-          <label className="grow">Número
-            <input value={sel.numero} onChange={(e) => setSel({ ...sel, numero: e.target.value })} required maxLength={10} inputMode="text" placeholder="Ej.: 22" />
-          </label>
-          <label className="grow">Piso y puerta
-            <input value={sel.piso || ''} onChange={(e) => setSel({ ...sel, piso: e.target.value })} maxLength={40} placeholder="Ej.: 3º B (opcional)" />
-          </label>
+        {nota && <small className="muted">{nota}</small>}
+      </div>
+    )
+
+  if (sel)
+    return (
+      <div className="field">
+        <span className="field-label">Dirección</span>
+        <div className="addr-sel col">
+          <div className="row">
+            <div className="grow">
+              <b>{sel.calle}</b>
+              <div className="small muted">{[sel.cp, sel.town].filter(Boolean).join(' ')}{sel.zone && sel.zone !== sel.town ? ' · ' + sel.zone : ''}</div>
+            </div>
+            <button type="button" className="link" onClick={() => { setSel(null); setQ('') }}>Cambiar calle</button>
+          </div>
+          <div className="row">
+            <label className="grow">Número
+              <input value={sel.numero} onChange={(e) => setSel({ ...sel, numero: e.target.value })} required maxLength={10} inputMode="text" placeholder="Ej.: 22" autoFocus={!sel.numero} />
+            </label>
+            <label className="grow">Piso y puerta
+              <input value={sel.piso || ''} onChange={(e) => setSel({ ...sel, piso: e.target.value })} maxLength={40} placeholder="Ej.: 3º B (opcional)" />
+            </label>
+          </div>
+          {!sel.zone && <label>Provincia<ZoneSelect value="" onChange={(zone) => setSel({ ...sel, zone })} required /></label>}
+          {sel.numero?.trim() && sel.zone && <button type="button" className="btn sm primary" onClick={() => setEditando(false)}>Listo</button>}
         </div>
-        {!sel.zone && <label>Provincia<ZoneSelect value="" onChange={(zone) => setSel({ ...sel, zone })} required /></label>}
         {nota && <small className="muted">{nota}</small>}
       </div>
     )
@@ -89,7 +108,7 @@ export function AddressPicker({ initial, onChange, required = true, nota = 'Solo
       {list.length > 0 && (
         <div className="addr-list">
           {list.map((d, i) => (
-            <button type="button" key={i} onClick={() => setSel({ ...d, piso: '' })}>
+            <button type="button" key={i} onClick={() => { setSel({ ...d, piso: '' }); setEditando(true) }}>
               <b>{d.calle}{d.numero ? ' ' + d.numero : ''}</b>
               <span className="small muted">{[d.cp, d.town].filter(Boolean).join(' ')}{d.barrio && d.barrio !== d.town ? ' · ' + d.barrio : ''}</span>
             </button>
