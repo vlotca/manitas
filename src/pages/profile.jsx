@@ -59,7 +59,7 @@ export function MyProfile() {
           </label>
           <div className="grow">
             <b>{me.name}</b> <Verified p={me} />
-            <div className="small muted">{isPro ? 'Profesional' : 'Cliente'} · {me.email}</div>
+            <div className="small muted">{isPro ? 'Profesional' : 'Cliente'}</div>
             <Stars value={me.rating} count={me.reviews_count} />
           </div>
         </div>
@@ -69,6 +69,7 @@ export function MyProfile() {
         <form className="form" onSubmit={save}>
           <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
           {'apellidos' in me && <label>Apellidos<input value={f.apellidos} onChange={set('apellidos')} maxLength={80} autoComplete="family-name" /></label>}
+          <EmailField email={me.email} />
           <label>Teléfono<input type="tel" value={f.phone} onChange={set('phone')} placeholder="Se muestra solo cuando hay trabajo aceptado" /></label>
           {isPro && (
             <>
@@ -246,5 +247,45 @@ export function DeleteAccount() {
         </form>
       </main>
     </>
+  )
+}
+
+// Email: verificado al registrarse. Para cambiarlo se envía un enlace de confirmación.
+function EmailField({ email }) {
+  const [edit, setEdit] = useState(false)
+  const [nuevo, setNuevo] = useState('')
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  async function enviar() {
+    setErr('')
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nuevo.trim())) return setErr('Escribe un email válido.')
+    setBusy(true)
+    try {
+      await api.changeEmail(nuevo.trim())
+      setMsg(`Te hemos enviado un enlace a ${nuevo.trim()}. El cambio se hace cuando lo abras (puede que también llegue un aviso a tu email actual).`)
+      setEdit(false)
+    } catch (e) {
+      setErr(e.message)
+    }
+    setBusy(false)
+  }
+  return (
+    <div className="field">
+      <span className="field-label">Email</span>
+      <div className="row">
+        <input value={email || ''} readOnly className="grow" />
+        <span className="badge green">✓ Verificado</span>
+      </div>
+      {!edit && <button type="button" className="link" onClick={() => setEdit(true)}>Cambiar email</button>}
+      {edit && (
+        <div className="row">
+          <input type="email" className="grow" value={nuevo} onChange={(e) => setNuevo(e.target.value)} placeholder="Nuevo email" autoComplete="email" />
+          <button type="button" className="btn sm primary" disabled={busy} onClick={enviar}>Enviar enlace</button>
+        </div>
+      )}
+      {msg && <p className="ok small">{msg}</p>}
+      {err && <p className="error">{err}</p>}
+    </div>
   )
 }

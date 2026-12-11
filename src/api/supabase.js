@@ -61,6 +61,9 @@ export function makeSupabaseApi(url, key) {
     async signOut() {
       await sb.auth.signOut()
     },
+    async changeEmail(email) {
+      ok(await sb.auth.updateUser({ email }, { emailRedirectTo: location.origin + location.pathname }))
+    },
     async resetPassword(email) {
       ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }))
     },

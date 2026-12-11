@@ -179,3 +179,7 @@ label.btn { cursor: pointer; }
 .btn.fav.sm { width: auto; }
 .btn.fav.on { border-color: #f5b301; background: #fff8e1; }
 .card.pro .btn.sm { flex-shrink: 0; }
+.form .field { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-size: 0.9rem; font-weight: 600; }
+.field input[readonly] { background: #f5f5f5; color: #555; }
+button.link { background: none; border: 0; padding: 0; color: var(--or); text-decoration: underline; font-size: 0.85rem; align-self: flex-start; cursor: pointer; }
