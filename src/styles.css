@@ -148,3 +148,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--or); border
 .avail.on .sw::after { left: 21px; }
 .urg-wrap .card { border-color: #f7c6c1; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .urg-price { background: #fde4e2; color: #8a1a12; font-size: 0.85rem; padding: 6px 14px; border-radius: 0 0 var(--r) var(--r); }
+
+.check { flex-direction: row !important; align-items: flex-start; gap: 8px !important; font-weight: 400 !important; }
+.check input { width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px; }
+.danger-link { color: var(--red) !important; }
+.legal p, .legal li { line-height: 1.5; font-size: 0.95rem; }
+.legal ul { padding-left: 20px; margin: 0; }
+a { color: var(--or); }

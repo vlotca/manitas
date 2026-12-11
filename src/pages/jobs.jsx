@@ -45,6 +45,8 @@ export function JobDetail({ id }) {
   const isClient = j && j.client_id === me.id
   const otherId = j && (isClient ? j.pro_id : j.client_id)
   const other = useLoad(() => (otherId ? api.getProfile(otherId) : null), [otherId])
+  const contactable = j && ['aceptado', 'terminado'].includes(j.status)
+  const phone = useLoad(() => (contactable ? api.getContact(j.id) : null), [contactable, j?.id])
   const [err, setErr] = useState('')
 
   if (!j) return <><Header title="Trabajo" back />{job.loading ? <Loading /> : <p className="pad">No encontrado</p>}</>
@@ -85,7 +87,7 @@ export function JobDetail({ id }) {
               <div><b>{other.data.name}</b></div>
               <Stars value={other.data.rating} count={other.data.reviews_count} />
             </div>
-            {chatOpen && other.data.phone && <a className="btn sm" href={`tel:${other.data.phone.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>📞</a>}
+            {chatOpen && phone.data && <a className="btn sm" href={`tel:${phone.data.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>📞</a>}
           </div>
         )}
 

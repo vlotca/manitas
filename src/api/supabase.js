@@ -17,13 +17,29 @@ export function makeSupabaseApi(url, key) {
 
   return {
     mode: 'supabase',
-    onAuthChange: (cb) => sb.auth.onAuthStateChange(() => cb()).data.subscription,
+    onAuthChange: (cb) => sb.auth.onAuthStateChange((event) => setTimeout(() => cb(event), 0)).data.subscription,
 
     async getSession() {
       const { data } = await sb.auth.getSession()
       const id = data.session?.user?.id
       if (!id) return null
-      return ok(await sb.from('profiles_rated').select('*').eq('id', id).maybeSingle())
+      const me = ok(await sb.rpc('my_profile'))[0]
+      if (!me) return null
+      const r = ok(await sb.from('profiles_rated').select('rating, reviews_count').eq('id', id).maybeSingle())
+      return { ...me, ...r }
+    },
+    async resetPassword(email) {
+      ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }))
+    },
+    async updatePassword(password) {
+      ok(await sb.auth.updateUser({ password }))
+    },
+    async deleteAccount() {
+      ok(await sb.rpc('delete_my_account'))
+      await sb.auth.signOut()
+    },
+    async getContact(jobId) {
+      return ok(await sb.rpc('job_contact', { job: jobId }))
     },
     async signUp({ email, password, name, role, zone, town }) {
       const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, role, zone, town }, emailRedirectTo: location.origin + location.pathname } })
@@ -41,7 +57,7 @@ export function makeSupabaseApi(url, key) {
 
     async updateProfile(patch) {
       const id = await uidNow()
-      return ok(await sb.from('profiles').update(patch).eq('id', id).select().single())
+      ok(await sb.from('profiles').update(patch).eq('id', id))
     },
     async getProfile(id) {
       return ok(await sb.from('profiles_rated').select('*').eq('id', id).maybeSingle())
@@ -74,9 +90,9 @@ export function makeSupabaseApi(url, key) {
       return ok(await sb.from('jobs').select('*').or(`client_id.eq.${id},pro_id.eq.${id}`).order('created_at', { ascending: false }))
     },
     async listOpenUrgencias() {
-      const id = await uidNow()
-      const me = ok(await sb.from('profiles').select('*').eq('id', id).single())
-      if (!me.trades.length || !me.zones.length) return []
+      await uidNow()
+      const me = ok(await sb.rpc('my_profile'))[0]
+      if (!me || !me.trades.length || !me.zones.length) return []
       return ok(await sb.from('jobs').select('*').eq('type', 'urgencia').eq('status', 'abierta').in('category', me.trades).in('zone', me.zones).order('created_at', { ascending: false }))
     },
     async respondJob(id, accept) {

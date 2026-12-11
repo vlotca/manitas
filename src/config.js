@@ -57,3 +57,15 @@ export const textoCobro = () =>
 
 export const catNombre = (id) => CATEGORIAS.find((c) => c.id === id)?.nombre || id
 export const catIcono = (id) => CATEGORIAS.find((c) => c.id === id)?.icono || '🔧'
+
+// Datos legales (aviso legal y privacidad)
+export const LEGAL = {
+  titular: 'Veaceslav Lotca',
+  nif: 'Y1960136K',
+  domicilio: 'Madrid',
+  email: '', // ← email de contacto para usuarios
+  fecha: '11 de diciembre de 2026',
+  get cobro() {
+    return textoCobro()
+  },
+}

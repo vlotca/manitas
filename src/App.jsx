@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { api } from './api'
 import { SessionCtx, useRoute, Loading } from './ui'
-import { Login } from './pages/auth'
+import { Login, NewPassword } from './pages/auth'
+import { Legal } from './pages/legal'
 import { ClientHome, ProList, ProProfile, NewJob } from './pages/client'
 import { ProHome } from './pages/pro'
 import { Jobs, JobDetail } from './pages/jobs'
@@ -9,15 +10,27 @@ import { MyProfile } from './pages/profile'
 
 export default function App() {
   const [me, setMe] = useState(undefined)
-  const refresh = useCallback(async () => setMe(await api.getSession()), [])
+  const [recovery, setRecovery] = useState(location.hash.includes('type=recovery'))
+  const refresh = useCallback(async () => {
+    try {
+      setMe(await api.getSession())
+    } catch {
+      setMe(null)
+    }
+  }, [])
   useEffect(() => {
     refresh()
-    const sub = api.onAuthChange?.(refresh)
+    const sub = api.onAuthChange?.((event) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+      refresh()
+    })
     return () => sub?.unsubscribe()
   }, [refresh])
   const { path, query } = useRoute()
 
+  if (path === '/legal') return <div className="page"><Legal /></div>
   if (me === undefined) return <Loading />
+  if (recovery && me) return <NewPassword onDone={() => { setRecovery(false); location.hash = '/' }} />
   if (!me) return <Login onDone={refresh} />
 
   const seg = path.split('/').filter(Boolean)

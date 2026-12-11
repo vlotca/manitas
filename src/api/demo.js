@@ -92,6 +92,25 @@ export const demo = {
   async signOut() {
     localStorage.removeItem(SESSION)
   },
+  async resetPassword() {
+    throw new Error('No disponible en modo demo')
+  },
+  async updatePassword() {},
+  async deleteAccount() {
+    const d = load()
+    const id = mustMe()
+    d.profiles = d.profiles.filter((p) => p.id !== id)
+    d.jobs = d.jobs.filter((j) => j.client_id !== id && j.pro_id !== id)
+    save(d)
+    localStorage.removeItem(SESSION)
+  },
+  async getContact(jobId) {
+    const d = load()
+    const j = d.jobs.find((x) => x.id === jobId)
+    if (!j || !['aceptado', 'terminado'].includes(j.status)) return null
+    const otherId = j.client_id === me() ? j.pro_id : j.client_id
+    return d.profiles.find((p) => p.id === otherId)?.phone || null
+  },
   async resetDemo() {
     localStorage.removeItem(KEY)
     localStorage.removeItem(SESSION)

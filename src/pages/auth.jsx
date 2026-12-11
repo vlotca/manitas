@@ -14,12 +14,38 @@ export function ZoneSelect({ value, onChange, required, placeholder = 'Elige tu 
   )
 }
 
+export function NewPassword({ onDone }) {
+  const [pw, setPw] = useState('')
+  const [err, setErr] = useState('')
+  async function submit(e) {
+    e.preventDefault()
+    try {
+      await api.updatePassword(pw)
+      onDone()
+    } catch (e) {
+      setErr(e.message)
+    }
+  }
+  return (
+    <div className="login">
+      <div className="brand"><img className="logo" src="./logo.svg" alt="" /><h1>{APP_NAME}</h1></div>
+      <form onSubmit={submit} className="card form">
+        <b>Elige una contraseña nueva</b>
+        <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={6} required autoComplete="new-password" />
+        {err && <p className="error">{err}</p>}
+        <button className="btn primary">Guardar contraseña</button>
+      </form>
+    </div>
+  )
+}
+
 export function Login({ onDone }) {
   const [tab, setTab] = useState('entrar')
   const [f, setF] = useState({ email: '', password: '', name: '', role: 'cliente', zone: '', town: '' })
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [acepta, setAcepta] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target?.value ?? e })
   const demoUsers = useLoad(() => (api.mode === 'demo' ? api.demoUsers() : []), [])
 
@@ -28,6 +54,12 @@ export function Login({ onDone }) {
     setErr('')
     setBusy(true)
     try {
+      if (tab === 'olvido') {
+        await api.resetPassword(f.email)
+        setMsg('Te hemos enviado un email con un enlace para poner una contraseña nueva.')
+        setBusy(false)
+        return
+      }
       if (tab === 'entrar') await api.signIn(f)
       else {
         const r = await api.signUp(f)
@@ -77,13 +109,28 @@ export function Login({ onDone }) {
           </>
         )}
         <label>Email<input type="email" value={f.email} onChange={set('email')} required autoComplete="email" /></label>
-        {api.mode !== 'demo' && (
+        {api.mode !== 'demo' && tab !== 'olvido' && (
           <label>Contraseña<input type="password" value={f.password} onChange={set('password')} required minLength={6} autoComplete={tab === 'entrar' ? 'current-password' : 'new-password'} /></label>
+        )}
+        {tab === 'registro' && (
+          <label className="check">
+            <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} required />
+            <span>Soy mayor de 18 años y acepto las <a href="#/legal">condiciones y la política de privacidad</a></span>
+          </label>
         )}
         {err && <p className="error">{err}</p>}
         {msg && <p className="ok">{msg}</p>}
-        <button className="btn primary" disabled={busy}>{busy ? '…' : tab === 'entrar' ? 'Entrar' : 'Crear cuenta'}</button>
+        <button className="btn primary" disabled={busy}>
+          {busy ? '…' : tab === 'entrar' ? 'Entrar' : tab === 'olvido' ? 'Enviar enlace' : 'Crear cuenta'}
+        </button>
+        {api.mode !== 'demo' && tab === 'entrar' && (
+          <button type="button" className="btn link" onClick={() => { setTab('olvido'); setErr(''); setMsg('') }}>¿Has olvidado tu contraseña?</button>
+        )}
+        {tab === 'olvido' && (
+          <button type="button" className="btn link" onClick={() => setTab('entrar')}>Volver</button>
+        )}
       </form>
+      <p className="center small"><a href="#/legal">Privacidad y condiciones</a></p>
 
       {api.mode === 'demo' && (
         <div className="card">

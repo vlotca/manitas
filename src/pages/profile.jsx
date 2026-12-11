@@ -26,6 +26,16 @@ export function MyProfile() {
       setErr(e.message)
     }
   }
+  async function borrar() {
+    if (!confirm('¿Borrar tu cuenta? Se eliminan tu perfil, trabajos, mensajes y valoraciones. No se puede deshacer.')) return
+    try {
+      await api.deleteAccount()
+      go('/')
+      refresh()
+    } catch (e) {
+      setErr(e.message)
+    }
+  }
   async function logout() {
     await api.signOut()
     go('/')
@@ -80,6 +90,8 @@ export function MyProfile() {
         </form>
 
         <button className="btn" onClick={logout}>Cerrar sesión</button>
+        <a className="btn link" href="#/legal">Privacidad y condiciones</a>
+        <button className="btn link danger-link" onClick={borrar}>Borrar mi cuenta</button>
         {api.mode === 'demo' && (
           <button className="btn link" onClick={async () => { await api.resetDemo(); go('/'); refresh() }}>Reiniciar demo (borra datos de prueba)</button>
         )}
