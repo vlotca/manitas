@@ -26,7 +26,7 @@ export function makeSupabaseApi(url, key) {
       return ok(await sb.from('profiles_rated').select('*').eq('id', id).maybeSingle())
     },
     async signUp({ email, password, name, role, zone, town }) {
-      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, role, zone, town } } })
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name, role, zone, town }, emailRedirectTo: location.origin + location.pathname } })
       if (error) throw new Error(error.message)
       if (!data.session) return { needsConfirm: true }
       return data.user
