@@ -210,3 +210,9 @@ button.link { background: none; border: 0; padding: 0; color: var(--or); text-de
 .tabbar span { position: relative; }
 .tab-badge { position: absolute; top: -6px; right: -12px; background: var(--red); color: #fff; font-style: normal; font-size: 0.65rem; font-weight: 700; border-radius: 10px; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 4px; }
 .chip.on { background: var(--or); border-color: var(--or); color: #fff; }
+.ventana { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+.ventana.open { border-color: var(--or); }
+.ventana-head { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; padding: 10px 14px; font: inherit; text-align: left; cursor: pointer; }
+.ventana-head .grow { display: flex; flex-direction: column; }
+.ventana-body { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+.ventana-body .chips { margin-top: 0; }

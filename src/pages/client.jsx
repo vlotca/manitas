@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto, nombreZona } from '../config'
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton, UnreadCard } from '../ui'
@@ -156,7 +156,7 @@ export function ProProfile({ id }) {
 export function NewJob({ proId, urgent, query }) {
   const { me, refresh } = useSession()
   const pro = useLoad(() => (proId ? api.getProfile(proId) : null), [proId])
-  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', urgency: 'semana', photos: [], phone: '', disponible: urgent ? 'Ahora mismo' : '' })
+  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', urgency: 'flexible', photos: [], phone: '', disponible: urgent ? 'Ahora mismo' : '' })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const habitual = direccionDe(me.direccion)
@@ -173,7 +173,7 @@ export function NewJob({ proId, urgent, query }) {
     setErr('')
     try {
       if (!dir) throw new Error('Elige tu dirección de la lista y pon el número.')
-      if (!f.disponible.trim()) throw new Error('Indica cuándo estás disponible.')
+      if (!f.disponible.trim()) throw new Error(urgent ? 'Indica cuándo estás disponible.' : 'Elige qué días puede pasar el profesional.')
       const { zone, town, address } = dir
       if (!me.phone) {
         if (!/^[+\d][\d\s]{8,}$/.test(f.phone.trim())) throw new Error('Pon un teléfono válido para que el profesional pueda llamarte.')
@@ -253,16 +253,10 @@ export function NewJob({ proId, urgent, query }) {
               <small className="muted" style={{ fontWeight: 400 }}>Solo lo verá el profesional que acepte el trabajo. Se guarda en tu perfil.</small>
             </label>
           )}
-          <Disponibilidad urgent={urgent} value={f.disponible} onChange={set('disponible')} />
-          {!urgent && (
-            <label>¿Para cuándo?
-              <div className="seg">
-                {URGENCIA.map((u) => (
-                  <button type="button" key={u.id} className={f.urgency === u.id ? 'on' : ''} onClick={() => set('urgency')(u.id)}>{u.nombre}</button>
-                ))}
-              </div>
-              {!proId && <small className="muted" style={{ fontWeight: 400 }}>{URGENCIA.find((u) => u.id === f.urgency)?.nota}</small>}
-            </label>
+          {urgent ? (
+            <Disponibilidad urgent value={f.disponible} onChange={set('disponible')} />
+          ) : (
+            <Visita onChange={(disponible, urgency) => setF((f) => ({ ...f, disponible, urgency }))} />
           )}
           {urgent && price && (
             <div className="price">
@@ -358,6 +352,66 @@ export function Disponibilidad({ urgent, value, onChange }) {
           onChange={(e) => { setOtra(e.target.value); emitir(marcadas, e.target.value) }} />
       )}
       {value && <small className="muted">El profesional verá: {value}</small>}
+    </div>
+  )
+}
+
+// Presupuesto: cuándo puede pasar el profesional. Dos ventanas (días y horario) que se abren al pulsar.
+// El plazo de la solicitud sale de los días: solo hoy/mañana = 24-48 h; cualquier día = sin prisa; el resto = esta semana.
+const DIAS = ['Hoy', 'Mañana', 'Esta semana', 'Lunes a viernes', 'Sábados', 'Domingos', 'Cualquier día']
+const HORAS = ['Mañanas (9-14 h)', 'Mediodía (14-16 h)', 'Tardes (16-20 h)', 'Noches (20-22 h)', 'Cualquier hora']
+const urgenciaDe = (dias) =>
+  !dias.length || dias.includes('Cualquier día') ? 'flexible' : dias.every((d) => d === 'Hoy' || d === 'Mañana') ? 'pronto' : 'semana'
+
+function Ventana({ titulo, resumen, abierta, onToggle, children }) {
+  return (
+    <div className={'ventana ' + (abierta ? 'open' : '')}>
+      <button type="button" className="ventana-head" onClick={onToggle}>
+        <span className="grow">
+          <span className="small muted">{titulo}</span>
+          <b className={resumen ? '' : 'muted'}>{resumen || 'Elegir…'}</b>
+        </span>
+        <span>{abierta ? '▴' : '▾'}</span>
+      </button>
+      {abierta && <div className="ventana-body">{children}</div>}
+    </div>
+  )
+}
+
+export function Visita({ onChange }) {
+  const [dias, setDias] = useState([])
+  const [horas, setHoras] = useState([])
+  const [otra, setOtra] = useState('')
+  const [abierta, setAbierta] = useState('')
+  const toggle = (lista, set, x) => set(lista.includes(x) ? lista.filter((y) => y !== x) : [...lista, x])
+  const diasTxt = DIAS.filter((d) => dias.includes(d)).join(', ')
+  const horasTxt = [...HORAS.filter((h) => horas.includes(h)), otra.trim()].filter(Boolean).join(', ')
+  const urgency = urgenciaDe(dias)
+  useEffect(() => {
+    onChange(diasTxt ? [diasTxt, horasTxt].filter(Boolean).join(' · ') : '', urgency)
+  }, [diasTxt, horasTxt]) // eslint-disable-line
+  return (
+    <div className="field">
+      <span className="field-label">¿Cuándo puede pasar el profesional a verlo?</span>
+      <small className="muted">Para concertar la visita y darte presupuesto. Marca una o varias opciones.</small>
+      <Ventana titulo="Días" resumen={diasTxt} abierta={abierta === 'd'} onToggle={() => setAbierta(abierta === 'd' ? '' : 'd')}>
+        <div className="chips">
+          {DIAS.map((d) => (
+            <button type="button" key={d} className={'chip ' + (dias.includes(d) ? 'on' : '')} onClick={() => toggle(dias, setDias, d)}>{dias.includes(d) ? '✓ ' : ''}{d}</button>
+          ))}
+        </div>
+        <button type="button" className="btn sm primary" onClick={() => setAbierta('h')}>Siguiente: horario</button>
+      </Ventana>
+      <Ventana titulo="Horario" resumen={horasTxt} abierta={abierta === 'h'} onToggle={() => setAbierta(abierta === 'h' ? '' : 'h')}>
+        <div className="chips">
+          {HORAS.map((h) => (
+            <button type="button" key={h} className={'chip ' + (horas.includes(h) ? 'on' : '')} onClick={() => toggle(horas, setHoras, h)}>{horas.includes(h) ? '✓ ' : ''}{h}</button>
+          ))}
+        </div>
+        <input value={otra} onChange={(e) => setOtra(e.target.value)} maxLength={80} placeholder="✏️ Otro horario, ej.: a partir de las 18 h" />
+        <button type="button" className="btn sm primary" onClick={() => setAbierta('')}>Listo</button>
+      </Ventana>
+      {dias.length > 0 && <small className="muted">{URGENCIA.find((u) => u.id === urgency)?.nota}</small>}
     </div>
   )
 }
