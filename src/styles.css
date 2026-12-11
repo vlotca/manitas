@@ -196,4 +196,4 @@ button.link { background: none; border: 0; padding: 0; color: var(--or); text-de
 .share-btn.wa { background: #25d366; } .share-btn.fb { background: #1877f2; } .share-btn.tg { background: #229ed9; }
 .share-btn.x { background: #000; } .share-btn.li { background: #0a66c2; } .share-btn.em { background: #6b6f76; }
 .share-btn.instagram { background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af); } .share-btn.youtube { background: #ff0000; }
-.share-btn.tiktok { background: #111; } .share-btn.copy { grid-column: span 3; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.share-btn.tiktok { background: #111; } .share-btn.copy { grid-column: span 2; background: #fff; color: var(--ink); border: 1px solid var(--line); }
