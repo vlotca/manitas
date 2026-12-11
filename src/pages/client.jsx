@@ -156,7 +156,7 @@ export function ProProfile({ id }) {
 export function NewJob({ proId, urgent, query }) {
   const { me, refresh } = useSession()
   const pro = useLoad(() => (proId ? api.getProfile(proId) : null), [proId])
-  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', urgency: 'semana', photos: [], phone: '', disponible: urgent ? 'Ahora, estoy en casa' : '' })
+  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', urgency: 'semana', photos: [], phone: '', disponible: urgent ? 'Ahora mismo' : '' })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const habitual = direccionDe(me.direccion)
@@ -173,6 +173,7 @@ export function NewJob({ proId, urgent, query }) {
     setErr('')
     try {
       if (!dir) throw new Error('Elige tu dirección de la lista y pon el número.')
+      if (!f.disponible.trim()) throw new Error('Indica cuándo estás disponible.')
       const { zone, town, address } = dir
       if (!me.phone) {
         if (!/^[+\d][\d\s]{8,}$/.test(f.phone.trim())) throw new Error('Pon un teléfono válido para que el profesional pueda llamarte.')
@@ -252,16 +253,7 @@ export function NewJob({ proId, urgent, query }) {
               <small className="muted" style={{ fontWeight: 400 }}>Solo lo verá el profesional que acepte el trabajo. Se guarda en tu perfil.</small>
             </label>
           )}
-          <label>¿Cuándo estás disponible?
-            <input value={f.disponible} onChange={set('disponible')} required maxLength={120} placeholder="Ej.: lunes a viernes de 17 a 20 h, sábado mañana" />
-            {!urgent && (
-              <div className="chips">
-                {['Mañanas', 'Tardes', 'Cualquier hora', 'Fines de semana'].map((t) => (
-                  <button type="button" key={t} className="chip" onClick={() => set('disponible')(f.disponible ? f.disponible + ', ' + t.toLowerCase() : t)}>{t}</button>
-                ))}
-              </div>
-            )}
-          </label>
+          <Disponibilidad urgent={urgent} value={f.disponible} onChange={set('disponible')} />
           {!urgent && (
             <label>¿Para cuándo?
               <div className="seg">
@@ -334,6 +326,35 @@ export function ShareBox({ link, text, title }) {
           {copiado === 'TikTok' && 'Pégalo en tu biografía de TikTok o en la descripción de un vídeo.'}
         </p>
       )}
+    </div>
+  )
+}
+
+// ¿Cuándo estás disponible? Opciones para marcar (varias) y una libre.
+const OPC_URGENTE = ['Ahora mismo', 'En 1 hora', 'Esta tarde', 'Esta noche']
+const OPC_NORMAL = ['Hoy', 'Mañana', 'Mañanas (9-14 h)', 'Mediodía (14-16 h)', 'Tardes (16-20 h)', 'Noches (20-22 h)', 'Lunes a viernes', 'Sábados', 'Domingos', 'Cualquier hora']
+export function Disponibilidad({ urgent, value, onChange }) {
+  const opciones = urgent ? OPC_URGENTE : OPC_NORMAL
+  const partes = value ? value.split(' · ') : []
+  const marcadas = partes.filter((p) => opciones.includes(p))
+  const [otra, setOtra] = useState(partes.find((p) => !opciones.includes(p)) || '')
+  const [abrirOtra, setAbrirOtra] = useState(!!otra)
+  const emitir = (m, o) => onChange([...opciones.filter((x) => m.includes(x)), o.trim()].filter(Boolean).join(' · '))
+  const toggle = (x) => emitir(marcadas.includes(x) ? marcadas.filter((y) => y !== x) : [...marcadas, x], otra)
+  return (
+    <div className="field">
+      <span className="field-label">¿Cuándo estás disponible? <small className="muted" style={{ fontWeight: 400 }}>(marca una o varias)</small></span>
+      <div className="chips">
+        {opciones.map((x) => (
+          <button type="button" key={x} className={'chip ' + (marcadas.includes(x) ? 'on' : '')} onClick={() => toggle(x)}>{marcadas.includes(x) ? '✓ ' : ''}{x}</button>
+        ))}
+        <button type="button" className={'chip ' + (abrirOtra ? 'on' : '')} onClick={() => setAbrirOtra(!abrirOtra)}>✏️ Otra</button>
+      </div>
+      {abrirOtra && (
+        <input value={otra} maxLength={80} autoFocus placeholder="Escribe tu horario, ej.: martes y jueves a partir de las 18 h"
+          onChange={(e) => { setOtra(e.target.value); emitir(marcadas, e.target.value) }} />
+      )}
+      {value && <small className="muted">Verán: {value}</small>}
     </div>
   )
 }
