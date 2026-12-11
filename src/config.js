@@ -84,6 +84,9 @@ export const URGENCIA = [
   { id: 'semana', nombre: 'Esta semana', horas: 168, envio: 3, nota: 'El profesional que acepte se compromete a ir en 7 días.' },
   { id: 'pronto', nombre: 'En 24-48 h', horas: 48, envio: 3, nota: 'El profesional que acepte se compromete a ir en 48 h.' },
 ]
+// Cuándo se pregunta al cliente si el trabajo está terminado (horas desde que se acepta)
+export const avisoTerminadoDe = (j) =>
+  j?.accepted_at ? new Date(new Date(j.accepted_at).getTime() + (j.type === 'urgencia' ? 6 : j.urgency === 'pronto' ? 48 : 168) * 3600e3) : null
 export const plazoDe = (j) => {
   const u = URGENCIA.find((u) => u.id === j?.urgency)
   return u?.horas && j.accepted_at ? new Date(new Date(j.accepted_at).getTime() + u.horas * 3600e3) : null

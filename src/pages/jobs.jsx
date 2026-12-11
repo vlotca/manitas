@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, plazoDe, HORAS_OFERTA, MINUTOS_URGENCIA, lugar, nombreCompleto } from '../config'
+import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, plazoDe, avisoTerminadoDe, HORAS_OFERTA, MINUTOS_URGENCIA, lugar, nombreCompleto } from '../config'
 import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading, Avatar, Verified, ReportBlock, FavButton } from '../ui'
 
 export function JobRow({ j, badge }) {
@@ -165,6 +165,12 @@ export function JobDetail({ id }) {
 
         {plazoDe(j) && j.status === 'aceptado' && j.cumplido == null && (
           <p className="small center muted">⏱ Plazo para ir: hasta el {plazoDe(j).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
+        )}
+        {isClient && j.status === 'aceptado' && Date.now() > avisoTerminadoDe(j) && (
+          <div className="card warn">
+            <b>¿Ya está terminado el trabajo?</b> Si está hecho, márcalo como terminado y podrás valorar al profesional.
+            <button className="btn primary" style={{ width: '100%', marginTop: 8 }} onClick={() => act(() => api.setStatus(j.id, 'terminado'))}>Sí, está terminado</button>
+          </div>
         )}
         {isClient && plazoDe(j) && ['aceptado', 'terminado'].includes(j.status) && j.cumplido == null && (j.status === 'terminado' || Date.now() > plazoDe(j)) && (
           <div className="card warn">
