@@ -190,3 +190,10 @@ button.link { background: none; border: 0; padding: 0; color: var(--or); text-de
 .addr-sel { display: flex; align-items: center; gap: 8px; border: 1px solid var(--or); background: var(--or2); border-radius: 10px; padding: 10px 12px; }
 .req-hidden { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
 .form .row label { font-weight: 600; }
+.share { display: flex; flex-direction: column; gap: 10px; }
+.share-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.share-btn { display: flex; align-items: center; justify-content: center; padding: 10px 6px; border-radius: 10px; border: 0; color: #fff; font: inherit; font-size: 0.85rem; font-weight: 600; text-decoration: none; cursor: pointer; text-align: center; }
+.share-btn.wa { background: #25d366; } .share-btn.fb { background: #1877f2; } .share-btn.tg { background: #229ed9; }
+.share-btn.x { background: #000; } .share-btn.li { background: #0a66c2; } .share-btn.em { background: #6b6f76; }
+.share-btn.instagram { background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af); } .share-btn.youtube { background: #ff0000; }
+.share-btn.tiktok { background: #111; } .share-btn.copy { grid-column: span 3; background: #fff; color: var(--ink); border: 1px solid var(--line); }

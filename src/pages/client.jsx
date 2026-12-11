@@ -105,11 +105,7 @@ export function ProProfile({ id }) {
   const x = p.data
   const mine = me?.id === x.id
   const link = `${location.origin}${location.pathname}#/p/${x.id}`
-  const share = () => {
-    const text = `${nombreCompleto(x)} · ${x.trades.map(catNombre).join(', ')} en ${zonasDe(x).join(', ')}. Pídeme presupuesto en Manitas: ${link}`
-    if (navigator.share) navigator.share({ title: x.name, text }).catch(() => {})
-    else window.open('https://wa.me/?text=' + encodeURIComponent(text))
-  }
+  const shareText = `${nombreCompleto(x)} · ${x.trades.map(catNombre).join(', ')} en ${zonasDe(x).join(', ')}. Pídeme presupuesto en Manitas:`
   const pedir = () => {
     if (me) return go(`/nuevo/${x.id}`)
     sessionStorage.setItem('after_login', `/nuevo/${x.id}`)
@@ -133,7 +129,7 @@ export function ProProfile({ id }) {
           {x.bio && <p>{x.bio}</p>}
         </div>
         {me?.role === 'cliente' && !mine && <FavButton proId={x.id} block />}
-        {mine && <button className="btn whatsapp" onClick={share}>Compartir mi perfil por WhatsApp</button>}
+        {mine && <ShareBox link={link} text={shareText} title={nombreCompleto(x)} />}
         {x.photos?.length > 0 && (<><h2>Trabajos realizados</h2><Gallery photos={x.photos} /></>)}
         <h2>Valoraciones</h2>
         {reviews.data?.length === 0 && <p className="muted">Aún sin valoraciones.</p>}
@@ -278,5 +274,55 @@ export function NewJob({ proId, urgent, query }) {
         </form>
       </main>
     </>
+  )
+}
+
+// Compartir el perfil público en redes. Instagram, YouTube y TikTok no permiten publicar desde un enlace:
+// se copia el enlace para pegarlo en la bio, historia o descripción.
+export function ShareBox({ link, text, title }) {
+  const [copiado, setCopiado] = useState('')
+  const t = encodeURIComponent(text)
+  const u = encodeURIComponent(link)
+  const redes = [
+    { n: 'WhatsApp', c: 'wa', href: `https://wa.me/?text=${t}%20${u}` },
+    { n: 'Facebook', c: 'fb', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+    { n: 'Telegram', c: 'tg', href: `https://t.me/share/url?url=${u}&text=${t}` },
+    { n: 'X', c: 'x', href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
+    { n: 'LinkedIn', c: 'li', href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
+    { n: 'Email', c: 'em', href: `mailto:?subject=${encodeURIComponent(title + ' en Manitas')}&body=${t}%20${u}` },
+  ]
+  const copiar = async (para) => {
+    try {
+      await navigator.clipboard.writeText(link)
+    } catch {
+      prompt('Copia tu enlace:', link)
+    }
+    setCopiado(para)
+    setTimeout(() => setCopiado(''), 6000)
+  }
+  return (
+    <div className="card share">
+      <b>Compartir mi perfil</b>
+      {navigator.share && (
+        <button className="btn primary" onClick={() => navigator.share({ title, text, url: link }).catch(() => {})}>📤 Compartir… (todas las apps)</button>
+      )}
+      <div className="share-grid">
+        {redes.map((r) => (
+          <a key={r.n} className={'share-btn ' + r.c} href={r.href} target="_blank" rel="noreferrer">{r.n}</a>
+        ))}
+        {['Instagram', 'YouTube', 'TikTok'].map((n) => (
+          <button key={n} type="button" className={'share-btn ' + n.toLowerCase()} onClick={() => copiar(n)}>{n}</button>
+        ))}
+        <button type="button" className="share-btn copy" onClick={() => copiar('enlace')}>🔗 Copiar enlace</button>
+      </div>
+      {copiado && (
+        <p className="ok small">
+          ✓ Enlace copiado.{' '}
+          {copiado === 'Instagram' && 'Pégalo en tu biografía de Instagram o en una historia con el sticker de enlace.'}
+          {copiado === 'YouTube' && 'Pégalo en la descripción de tus vídeos o en los enlaces de tu canal.'}
+          {copiado === 'TikTok' && 'Pégalo en tu biografía de TikTok o en la descripción de un vídeo.'}
+        </p>
+      )}
+    </div>
   )
 }
