@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { api } from './api'
-import { SessionCtx, useRoute, Loading, go } from './ui'
+import { SessionCtx, useRoute, Loading, go, useLoad } from './ui'
 import { Login, NewPassword } from './pages/auth'
 import { Legal } from './pages/legal'
 import { MfaChallenge } from './pages/mfa'
@@ -70,11 +70,19 @@ export default function App() {
   return (
     <SessionCtx.Provider value={{ me, refresh }}>
       <div className="page" key={path}>{page}</div>
-      <nav className="tabbar">
-        <a href="#/" className={tab === 'h' ? 'on' : ''}><span>🏠</span>Inicio</a>
-        <a href="#/trabajos" className={tab === 't' ? 'on' : ''}><span>📋</span>Trabajos</a>
-        <a href="#/perfil" className={tab === 'p' ? 'on' : ''}><span>👤</span>Perfil</a>
-      </nav>
+      <TabBar tab={tab} />
     </SessionCtx.Provider>
+  )
+}
+
+function TabBar({ tab }) {
+  const u = useLoad(() => api.unread(), [tab], 20000)
+  const unread = (u.data || []).reduce((a, x) => a + x.n, 0)
+  return (
+    <nav className="tabbar">
+      <a href="#/" className={tab === 'h' ? 'on' : ''}><span>🏠</span>Inicio</a>
+      <a href="#/trabajos" className={tab === 't' ? 'on' : ''}><span>📋{unread > 0 && <i className="tab-badge">{unread}</i>}</span>Trabajos</a>
+      <a href="#/perfil" className={tab === 'p' ? 'on' : ''}><span>👤</span>Perfil</a>
+    </nav>
   )
 }

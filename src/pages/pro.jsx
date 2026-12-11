@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { api } from '../api'
 import { catNombre, zonasDe } from '../config'
-import { Header, useLoad, useSession, go, PushCard } from '../ui'
+import { Header, useLoad, useSession, go, PushCard, UnreadCard } from '../ui'
 import { JobRow } from './jobs'
 
 export function ProHome() {
@@ -37,6 +37,7 @@ export function ProHome() {
             Completa tu perfil (oficios y provincias) para recibir trabajos. <b>Ir al perfil ›</b>
           </div>
         )}
+        <UnreadCard />
         {activity.data?.incumplidos > 0 && (
           <div className="card warn">
             <b>{activity.data.incumplidos === 1 ? 'Un cliente indica' : `${activity.data.incumplidos} clientes indican`} que no fuiste en el plazo acordado.</b>{' '}

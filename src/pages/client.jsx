@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto, nombreZona } from '../config'
-import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton } from '../ui'
+import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton, UnreadCard } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
 import { AddressPicker, direccionDe, textoDireccion } from './address'
@@ -15,6 +15,7 @@ export function ClientHome() {
     <>
       <Header title={`Hola, ${me.name.split(' ')[0]}`} />
       <main>
+        <UnreadCard />
         <PushCard text="Activa los avisos para enterarte cuando un profesional acepte o te escriba." />
         <button className="urgent-cta" onClick={() => go('/urgencia')}>
           <span className="big">🚨 URGENCIA</span>

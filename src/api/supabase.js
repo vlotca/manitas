@@ -256,6 +256,12 @@ export function makeSupabaseApi(url, key) {
     },
 
     // ─── Chat ───
+    async unread() {
+      return ok(await sb.rpc('mis_no_leidos'))
+    },
+    async markRead(jobId) {
+      await sb.rpc('marcar_leido', { job: jobId })
+    },
     async listMessages(jobId) {
       return ok(await sb.from('messages').select('*').eq('job_id', jobId).order('created_at'))
     },

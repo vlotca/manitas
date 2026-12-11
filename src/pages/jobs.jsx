@@ -329,7 +329,8 @@ function Chat({ jobId }) {
   const end = useRef(null)
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' })
-  }, [msgs.data?.length])
+    if (msgs.data) api.markRead(jobId).catch(() => {})
+  }, [msgs.data?.length]) // eslint-disable-line
   async function send(e) {
     e.preventDefault()
     if (!text.trim()) return

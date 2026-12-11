@@ -201,3 +201,11 @@ button.link { background: none; border: 0; padding: 0; color: var(--or); text-de
 .addr-sel.col { flex-direction: column; align-items: stretch; gap: 10px; }
 .addr-sel.col .row label { font-weight: 600; font-size: 0.85rem; display: flex; flex-direction: column; gap: 4px; }
 .addr-sel.col input { background: #fff; }
+.card.unread { border: 2px solid var(--or); background: var(--or2); display: flex; flex-direction: column; gap: 6px; animation: pulse-border 1.6s ease-in-out 3; }
+@keyframes pulse-border { 50% { box-shadow: 0 0 0 4px rgba(242, 107, 29, 0.25); } }
+.unread-row { display: flex; align-items: center; gap: 10px; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit; cursor: pointer; }
+.unread-row .grow { display: flex; flex-direction: column; min-width: 0; }
+.unread-text { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unread-n { background: var(--red); color: #fff; border-radius: 12px; min-width: 24px; height: 24px; display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; padding: 0 6px; }
+.tabbar span { position: relative; }
+.tab-badge { position: absolute; top: -6px; right: -12px; background: var(--red); color: #fff; font-style: normal; font-size: 0.65rem; font-weight: 700; border-radius: 10px; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 4px; }

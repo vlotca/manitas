@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback, createContext, useContext } from 'react'
 import { api } from './api'
+import { catNombre as catNombreUI } from './config'
 
 // ─── Sesión ───
 export const SessionCtx = createContext(null)
@@ -266,6 +267,27 @@ export function ReportBlock({ targetId, jobId }) {
         </div>
       )}
       {msg && <p className="ok center">{msg}</p>}
+    </div>
+  )
+}
+
+// Mensajes sin leer: aviso destacado en la pantalla de inicio
+export function UnreadCard() {
+  const u = useLoad(() => api.unread(), [], 15000)
+  if (!u.data?.length) return null
+  const total = u.data.reduce((a, x) => a + x.n, 0)
+  return (
+    <div className="card unread">
+      <b>💬 Tienes {total} {total === 1 ? 'mensaje nuevo' : 'mensajes nuevos'}</b>
+      {u.data.map((x) => (
+        <button key={x.job_id} className="unread-row" onClick={() => go(`/trabajo/${x.job_id}`)}>
+          <span className="grow">
+            <b>{x.otro || 'Mensaje'}</b> <span className="small muted">· {catNombreUI(x.category)}</span>
+            <span className="small unread-text">{x.ultimo}</span>
+          </span>
+          <span className="unread-n">{x.n}</span>
+        </button>
+      ))}
     </div>
   )
 }
