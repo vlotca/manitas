@@ -286,9 +286,7 @@ export function ShareBox({ link, text, title }) {
   const redes = [
     { n: 'WhatsApp', c: 'wa', href: `https://wa.me/?text=${t}%20${u}` },
     { n: 'Facebook', c: 'fb', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-    { n: 'Telegram', c: 'tg', href: `https://t.me/share/url?url=${u}&text=${t}` },
     { n: 'X', c: 'x', href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
-    { n: 'LinkedIn', c: 'li', href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
     { n: 'Email', c: 'em', href: `mailto:?subject=${encodeURIComponent(title + ' en Manitas')}&body=${t}%20${u}` },
   ]
   const copiar = async (para) => {
