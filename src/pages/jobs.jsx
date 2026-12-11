@@ -93,7 +93,7 @@ export function JobDetail({ id }) {
           <p>{j.description}</p>
           <Gallery photos={j.photos} />
           <div className="small muted">📍 {lugar(j)}{j.urgency && j.type !== 'urgencia' ? ' · ' + (URGENCIA.find((u) => u.id === j.urgency)?.nombre || '') : ''}</div>
-          {j.disponible && <div className="small">🕒 <b>Disponible:</b> {j.disponible}</div>}
+          {j.disponible && <div className="small">🕒 <b>{j.type === 'urgencia' ? 'Disponible:' : 'Para la visita:'}</b> {j.disponible}</div>}
           {address.data ? (
             <div className="small">🏠 <b>{address.data}</b>{' '}
               <a href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(address.data + ', España')} target="_blank" rel="noreferrer">Ver en mapa</a>

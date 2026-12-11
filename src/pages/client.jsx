@@ -343,7 +343,10 @@ export function Disponibilidad({ urgent, value, onChange }) {
   const toggle = (x) => emitir(marcadas.includes(x) ? marcadas.filter((y) => y !== x) : [...marcadas, x], otra)
   return (
     <div className="field">
-      <span className="field-label">¿Cuándo estás disponible? <small className="muted" style={{ fontWeight: 400 }}>(marca una o varias)</small></span>
+      <span className="field-label">
+        {urgent ? '¿Cuándo estás disponible?' : '¿Cuándo puede pasar el profesional a verlo?'} <small className="muted" style={{ fontWeight: 400 }}>(marca una o varias)</small>
+      </span>
+      {!urgent && <small className="muted">Para concertar la visita y darte presupuesto.</small>}
       <div className="chips">
         {opciones.map((x) => (
           <button type="button" key={x} className={'chip ' + (marcadas.includes(x) ? 'on' : '')} onClick={() => toggle(x)}>{marcadas.includes(x) ? '✓ ' : ''}{x}</button>
@@ -354,7 +357,7 @@ export function Disponibilidad({ urgent, value, onChange }) {
         <input value={otra} maxLength={80} autoFocus placeholder="Escribe tu horario, ej.: martes y jueves a partir de las 18 h"
           onChange={(e) => { setOtra(e.target.value); emitir(marcadas, e.target.value) }} />
       )}
-      {value && <small className="muted">Verán: {value}</small>}
+      {value && <small className="muted">El profesional verá: {value}</small>}
     </div>
   )
 }
