@@ -65,6 +65,7 @@ export const LEGAL = {
   domicilio: 'Madrid',
   email: 'sllotca@gmail.com',
   fecha: '11 de diciembre de 2026',
+  diasBackup: 7, // Supabase guarda copias diarias como máximo 7 días (plan Pro); en el plan gratis no hay copias accesibles
   get cobro() {
     return textoCobro()
   },
