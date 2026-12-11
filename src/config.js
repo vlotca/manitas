@@ -63,7 +63,7 @@ export const LEGAL = {
   titular: 'Veaceslav Lotca',
   nif: 'Y1960136K',
   domicilio: 'Madrid',
-  email: '', // ← email de contacto para usuarios
+  email: 'sllotca@gmail.com',
   fecha: '11 de diciembre de 2026',
   get cobro() {
     return textoCobro()
