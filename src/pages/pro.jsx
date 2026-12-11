@@ -40,8 +40,8 @@ export function ProHome() {
         <UnreadCard />
         {activity.data?.incumplidos > 0 && (
           <div className="card warn">
-            <b>{activity.data.incumplidos === 1 ? 'Un cliente indica' : `${activity.data.incumplidos} clientes indican`} que no fuiste en el plazo acordado.</b>{' '}
-            Durante 60 días recibirás las solicitudes después que los demás profesionales. Acepta solo los trabajos que puedas atender en el plazo.
+            <b>{activity.data.incumplidos === 1 ? 'Un cliente indica' : `${activity.data.incumplidos} clientes indican`} que no fuiste en el horario acordado.</b>{' '}
+            Por eso ahora recibes las solicitudes después que los demás profesionales. Acepta solo los trabajos que puedas atender en el horario del cliente.
           </div>
         )}
         {activity.data?.sin_responder > 0 && (

@@ -81,8 +81,8 @@ export const lugar = (x) => [...new Set([x.town, x.zone].filter(Boolean))].join(
 // "Sin prisa" no tiene plazo y la solicitud se envía de golpe a más profesionales.
 export const URGENCIA = [
   { id: 'flexible', nombre: 'Sin prisa', horas: 0, envio: 6, nota: 'Sin plazo. Se envía a 6 profesionales a la vez.' },
-  { id: 'semana', nombre: 'Esta semana', horas: 168, envio: 3, nota: 'El profesional que acepte se compromete a ir en 7 días.' },
-  { id: 'pronto', nombre: 'En 24-48 h', horas: 48, envio: 3, nota: 'El profesional que acepte se compromete a ir en 48 h.' },
+  { id: 'semana', nombre: 'Esta semana', horas: 168, envio: 3, nota: 'El profesional que acepte se compromete a ir en el horario que has elegido.' },
+  { id: 'pronto', nombre: 'En 24-48 h', horas: 48, envio: 3, nota: 'El profesional que acepte se compromete a ir en el horario que has elegido.' },
 ]
 // Cuándo se pregunta al cliente si el trabajo está terminado (horas desde que se acepta)
 export const avisoTerminadoDe = (j) =>

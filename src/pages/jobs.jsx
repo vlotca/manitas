@@ -166,7 +166,7 @@ export function JobDetail({ id }) {
         )}
 
         {plazoDe(j) && j.status === 'aceptado' && j.cumplido == null && (
-          <p className="small center muted">⏱ Plazo para ir: hasta el {plazoDe(j).toLocaleString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>
+          <p className="small center muted">⏱ {isClient ? 'El profesional se ha comprometido a ir' : 'Te has comprometido a ir'}: {j.disponible || 'en el horario del cliente'}</p>
         )}
         {isClient && j.status === 'aceptado' && Date.now() > avisoTerminadoDe(j) && (
           <div className="card warn">
@@ -176,14 +176,14 @@ export function JobDetail({ id }) {
         )}
         {isClient && plazoDe(j) && ['aceptado', 'terminado'].includes(j.status) && j.cumplido == null && (j.status === 'terminado' || Date.now() > plazoDe(j)) && (
           <div className="card warn">
-            <b>¿Fue {other.data?.name?.split(' ')[0] || 'el profesional'} en el plazo acordado ({URGENCIA.find((u) => u.id === j.urgency)?.nombre})?</b>
+            <b>¿Fue {other.data?.name?.split(' ')[0] || 'el profesional'} en el horario acordado ({j.disponible || URGENCIA.find((u) => u.id === j.urgency)?.nombre})?</b>
             <div className="row" style={{ marginTop: 8 }}>
               <button className="btn primary grow" onClick={() => act(() => api.marcarCumplido(j.id, true))}>Sí, a tiempo</button>
-              <button className="btn grow" onClick={() => confirm('¿Confirmas que no fue en el plazo? Recibirá menos solicitudes.') && act(() => api.marcarCumplido(j.id, false))}>No vino a tiempo</button>
+              <button className="btn grow" onClick={() => confirm('¿Confirmas que no fue en el horario acordado? Recibirá menos solicitudes.') && act(() => api.marcarCumplido(j.id, false))}>No vino a tiempo</button>
             </div>
           </div>
         )}
-        {j.cumplido === false && <p className="small center muted">El cliente indicó que no se cumplió el plazo.</p>}
+        {j.cumplido === false && <p className="small center muted">El cliente indicó que no se cumplió el horario acordado.</p>}
 
         <div className="actions">
           {myOffer.data?.status === 'pendiente' && !confirmar && (
@@ -202,7 +202,7 @@ export function JobDetail({ id }) {
               {j.disponible && <div>🕒 <b>{j.type === 'urgencia' ? 'El cliente está disponible:' : 'El cliente puede recibirte:'}</b> {j.disponible}</div>}
               {j.type === 'urgencia' && <div>🚨 Es una urgencia: tienes que salir ya. Precio: {j.price} € + IVA la primera hora.</div>}
               {URGENCIA.find((u) => u.id === j.urgency)?.horas > 0 && j.type !== 'urgencia' && (
-                <div>⏱ Te comprometes a ir {j.urgency === 'pronto' ? 'en 48 h' : 'en 7 días'}. Si no cumples, durante 60 días recibirás las solicitudes después que los demás.</div>
+                <div>⏱ Te comprometes a ir en ese horario. Si no cumples, recibirás las solicitudes después que los demás profesionales.</div>
               )}
               {address.data && <div>🏠 {address.data}</div>}
               <button className="btn primary" onClick={() => { const t = confirmar; setConfirmar(''); t === 'urgencia' ? takeUrgencia() : takeOffer() }}>
