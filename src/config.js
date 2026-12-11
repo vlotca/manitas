@@ -23,6 +23,7 @@ export const ZONAS = [
   { id: 'Sierra', ejemplos: 'Collado Villalba, Galapagar, Torrelodones, Guadarrama, Sierra Norte' },
 ]
 export const zonasDe = (p) => (p?.zones?.length ? p.zones : p?.zone ? [p.zone] : [])
+export const nombreCompleto = (x) => [x?.name, x?.apellidos].filter(Boolean).join(' ')
 export const lugar = (x) => x.zone || ''
 
 export const URGENCIA = [

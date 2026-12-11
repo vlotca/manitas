@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
-import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe } from '../config'
+import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe, nombreCompleto } from '../config'
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
@@ -85,7 +85,7 @@ export function ProCard({ p, action }) {
     <div className="card pro" onClick={() => go(`/pro/${p.id}`)}>
       <Avatar p={p} />
       <div className="grow">
-        <b>{p.name}</b> <Verified p={p} />
+        <b>{nombreCompleto(p)}</b> <Verified p={p} />
         <div><Stars value={p.rating} count={p.reviews_count} /></div>
         <div className="small muted">📍 {zonasDe(p).join(", ")} · {p.trades.map(catIcono).join(' ')}</div>
       </div>
@@ -105,7 +105,7 @@ export function ProProfile({ id }) {
   const mine = me?.id === x.id
   const link = `${location.origin}${location.pathname}#/p/${x.id}`
   const share = () => {
-    const text = `${x.name} · ${x.trades.map(catNombre).join(', ')} en ${lugar(x)}. Pídeme presupuesto en Manitas: ${link}`
+    const text = `${nombreCompleto(x)} · ${x.trades.map(catNombre).join(', ')} en ${lugar(x)}. Pídeme presupuesto en Manitas: ${link}`
     if (navigator.share) navigator.share({ title: x.name, text }).catch(() => {})
     else window.open('https://wa.me/?text=' + encodeURIComponent(text))
   }
@@ -116,13 +116,13 @@ export function ProProfile({ id }) {
   }
   return (
     <>
-      <Header title={x.name} back={!!me} />
+      <Header title={nombreCompleto(x)} back={!!me} />
       <main>
         <div className="card">
           <div className="pro">
             <Avatar p={x} size="lg" />
             <div className="grow">
-              <b>{x.name}</b> <Verified p={x} />
+              <b>{nombreCompleto(x)}</b> <Verified p={x} />
               <div><Stars value={x.rating} count={x.reviews_count} /></div>
               <div className="small muted">📍 {lugar(x)}{x.available ? ' · 🟢 Disponible' : ''}</div>
             </div>

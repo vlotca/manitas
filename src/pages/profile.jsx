@@ -7,7 +7,7 @@ import { MfaSettings } from './mfa'
 
 export function MyProfile() {
   const { me, refresh } = useSession()
-  const [f, setF] = useState({ name: me.name, phone: me.phone || '', zone: me.zone || '', zones: zonasDe(me), trades: me.trades || [], bio: me.bio || '', photos: me.photos || [], avatar: me.avatar || null })
+  const [f, setF] = useState({ name: me.name, apellidos: me.apellidos || '', phone: me.phone || '', zone: me.zone || '', zones: zonasDe(me), trades: me.trades || [], bio: me.bio || '', photos: me.photos || [], avatar: me.avatar || null })
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
@@ -19,9 +19,9 @@ export function MyProfile() {
     e.preventDefault()
     setErr('')
     try {
-      await api.updateProfile(
-        isPro ? { ...f, zone: f.zones[0] || f.zone, town: '' } : { name: f.name, phone: f.phone, zone: f.zone, town: '', avatar: f.avatar },
-      )
+      const patch = isPro ? { ...f, zone: f.zones[0] || f.zone, town: '' } : { name: f.name, apellidos: f.apellidos, phone: f.phone, zone: f.zone, town: '', avatar: f.avatar }
+      if (!('apellidos' in me)) delete patch.apellidos // hasta ejecutar 010_apellidos.sql
+      await api.updateProfile(patch)
       await refresh()
       setMsg('Guardado ✓')
       setTimeout(() => setMsg(''), 2000)
@@ -69,6 +69,7 @@ export function MyProfile() {
 
         <form className="form" onSubmit={save}>
           <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
+          {'apellidos' in me && <label>Apellidos<input value={f.apellidos} onChange={set('apellidos')} maxLength={80} autoComplete="family-name" /></label>}
           <label>Teléfono<input type="tel" value={f.phone} onChange={set('phone')} placeholder="Se muestra solo cuando hay trabajo aceptado" /></label>
           {!isPro && <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>}
           {isPro && (
