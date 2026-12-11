@@ -40,7 +40,7 @@ export const PRECIO_URGENCIA = {
   pintura: 150,
   manitas: 150,
 }
-export const TEXTO_PRECIO_URGENCIA = 'Primera hora, todo incluido: desplazamiento, mano de obra e IVA. Si hace falta más tiempo, se acuerda con el profesional.'
+export const TEXTO_PRECIO_URGENCIA = 'Todo incluido (desplazamiento e IVA). Cubre la primera hora de trabajo en casa: el tiempo de ida y vuelta no cuenta. Si hace falta más tiempo, se acuerda con el profesional.'
 
 // Modelo de cobro al profesional. Opciones previstas: 'gratis' | 'por_trabajo' | 'cuota'
 export const COBRO = {
