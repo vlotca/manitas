@@ -105,7 +105,7 @@ export function Login({ onDone }) {
               </button>
             </div>
             <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
-            <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>
+            {f.role === 'pro' && <label>Zona principal donde trabajas<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>}
           </>
         )}
         <label>Email<input type="email" value={f.email} onChange={set('email')} required autoComplete="email" /></label>

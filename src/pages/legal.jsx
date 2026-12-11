@@ -33,7 +33,7 @@ export function Legal() {
         <p>Tu teléfono solo se muestra a la otra parte cuando hay un trabajo aceptado entre los dos. Tu email no se muestra a otros usuarios. No leemos los mensajes del chat salvo para atender una denuncia o un requerimiento legal. No vendemos ni cedemos datos a terceros ni los usamos para publicidad.</p>
 
         <h2>4. Dónde se guardan</h2>
-        <p>Los datos se alojan en Supabase, con servidores en la Unión Europea, que actúa como encargado del tratamiento con contrato conforme al art. 28 RGPD. La web se sirve desde GitHub Pages (GitHub Inc., Estados Unidos), que registra datos técnicos como la dirección IP para mostrar la página; esa transferencia está amparada por el Marco de Privacidad de Datos UE-EE. UU.</p>
+        <p>Los datos se alojan en Supabase, con servidores en la Unión Europea, que actúa como encargado del tratamiento con contrato conforme al art. 28 RGPD. La web se sirve desde GitHub Pages (GitHub Inc., Estados Unidos), que registra datos técnicos como la dirección IP para mostrar la página; esa transferencia está amparada por el Marco de Privacidad de Datos UE-EE. UU. Para situar en una zona la dirección de cada solicitud se consulta el buscador de direcciones de OpenStreetMap (Nominatim, OpenStreetMap Foundation, Reino Unido, país con decisión de adecuación de la UE), al que solo se envía el texto de la dirección.</p>
 
         <h2>5. Cuánto tiempo</h2>
         <p>Mientras tengas la cuenta. Si la borras desde «Mi perfil», se eliminan tu perfil, tus trabajos, mensajes y valoraciones. Las copias de seguridad se borran automáticamente en un máximo de {L.diasBackup} días.</p>

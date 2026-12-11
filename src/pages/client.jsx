@@ -4,6 +4,7 @@ import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, c
 import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
+import { situar } from '../lib/geo'
 
 export function ClientHome() {
   const { me } = useSession()
@@ -53,7 +54,7 @@ export function ClientHome() {
 export function ProList({ query }) {
   const { me } = useSession()
   const [cat, setCat] = useState(query.get('cat') || '')
-  const [zone, setZone] = useState(me.zone || '')
+  const [zone, setZone] = useState(me.role === 'pro' ? me.zone || '' : '')
   const pros = useLoad(() => api.listPros({ category: cat, zone }), [cat, zone])
   return (
     <>
@@ -158,10 +159,27 @@ export function ProProfile({ id }) {
 export function NewJob({ proId, urgent, query }) {
   const { me } = useSession()
   const pro = useLoad(() => (proId ? api.getProfile(proId) : null), [proId])
-  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', zone: me.zone || '', urgency: 'semana', photos: [], address: localStorage.getItem('manitas_dir') || '', disponible: urgent ? 'Ahora, estoy en casa' : '' })
+  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', zone: '', town: '', urgency: 'semana', photos: [], address: localStorage.getItem('manitas_dir') || '', disponible: urgent ? 'Ahora, estoy en casa' : '' })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-  const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
+  const [geo, setGeo] = useState('') // '', 'buscando', 'ok', 'fallo'
+  const set = (k) => (v) => setF((f) => ({ ...f, [k]: v?.target ? v.target.value : v }))
+  const setAddress = (e) => {
+    const address = e.target.value
+    setF((f) => ({ ...f, address, ...(geo === 'fallo' ? {} : { zone: '', town: '' }) }))
+    if (geo !== 'fallo') setGeo('')
+  }
+  async function locate() {
+    const a = f.address.trim()
+    if (a.length < 5) return null
+    setGeo('buscando')
+    const r = await situar(a)
+    if (r) {
+      setF((f) => ({ ...f, zone: r.zone, town: r.town }))
+      setGeo('ok')
+    } else setGeo('fallo')
+    return r
+  }
   const cats = pro.data ? CATEGORIAS.filter((c) => pro.data.trades.includes(c.id)) : CATEGORIAS
   const price = urgent && f.category ? PRECIO_URGENCIA[f.category] : null
 
@@ -170,12 +188,22 @@ export function NewJob({ proId, urgent, query }) {
     setBusy(true)
     setErr('')
     try {
+      let { zone, town } = f
+      if (!zone) {
+        const r = geo === 'fallo' ? null : await locate()
+        if (!r) {
+          setGeo('fallo')
+          throw new Error('No hemos encontrado la dirección en el mapa. Revisa que lleve calle, número y localidad, o elige tu zona.')
+        }
+        ;({ zone, town } = r)
+      }
       const j = await api.createJob(
         {
           type: urgent ? 'urgencia' : 'directa',
           category: f.category,
           description: f.description,
-          zone: f.zone,
+          zone,
+          town,
           urgency: urgent ? 'urgente' : f.urgency,
           photos: f.photos,
           price,
@@ -219,11 +247,13 @@ export function NewJob({ proId, urgent, query }) {
             <textarea rows={4} value={f.description} onChange={set('description')} required placeholder="Ej.: pierde agua el latiguillo del lavabo, el suelo está mojado…" />
           </label>
           <label>Fotos (ayudan mucho)<PhotoPicker photos={f.photos} setPhotos={set('photos')} /></label>
-          <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>
           <label>Dirección completa
-            <input value={f.address} onChange={set('address')} required minLength={5} maxLength={200} autoComplete="street-address" placeholder="Calle, número, piso, puerta y localidad" />
-            <small className="muted">Solo la verá el profesional que acepte el trabajo.</small>
+            <input value={f.address} onChange={setAddress} onBlur={() => !f.zone && geo !== 'fallo' && locate()} required minLength={5} maxLength={200} autoComplete="street-address" placeholder="Calle, número, piso, puerta y localidad" />
+            {geo === 'buscando' && <small className="muted">Buscando la dirección…</small>}
+            {geo === 'ok' && <small className="ok">📍 {[f.town, f.zone].filter(Boolean).join(' · ')} <a href="#" onClick={(e) => { e.preventDefault(); setGeo('fallo') }}>¿no es correcto?</a></small>}
+            <small className="muted">Solo la ven los profesionales a los que llega tu solicitud.</small>
           </label>
+          {geo === 'fallo' && <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>}
           <label>¿Cuándo estás disponible?
             <input value={f.disponible} onChange={set('disponible')} required maxLength={120} placeholder="Ej.: lunes a viernes de 17 a 20 h, sábado mañana" />
             {!urgent && (

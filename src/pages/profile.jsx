@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { CATEGORIAS, ZONAS, textoCobro, zonasDe } from '../config'
 import { Header, PhotoPicker, Stars, useSession, go, Avatar, Verified } from '../ui'
-import { ZoneSelect } from './auth'
 import { MfaSettings } from './mfa'
 
 export function MyProfile() {
@@ -19,7 +18,7 @@ export function MyProfile() {
     e.preventDefault()
     setErr('')
     try {
-      const patch = isPro ? { ...f, zone: f.zones[0] || f.zone, town: '' } : { name: f.name, apellidos: f.apellidos, phone: f.phone, zone: f.zone, town: '', avatar: f.avatar }
+      const patch = isPro ? { ...f, zone: f.zones[0] || f.zone, town: '' } : { name: f.name, apellidos: f.apellidos, phone: f.phone, town: '', avatar: f.avatar }
       if (!('apellidos' in me)) delete patch.apellidos // hasta ejecutar 010_apellidos.sql
       await api.updateProfile(patch)
       await refresh()
@@ -71,7 +70,6 @@ export function MyProfile() {
           <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
           {'apellidos' in me && <label>Apellidos<input value={f.apellidos} onChange={set('apellidos')} maxLength={80} autoComplete="family-name" /></label>}
           <label>Teléfono<input type="tel" value={f.phone} onChange={set('phone')} placeholder="Se muestra solo cuando hay trabajo aceptado" /></label>
-          {!isPro && <label>Zona<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>}
           {isPro && (
             <>
               <label>Zonas donde trabajas
