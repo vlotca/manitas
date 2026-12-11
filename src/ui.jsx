@@ -153,3 +153,95 @@ export const fecha = (iso) =>
   new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 export const Loading = () => <p className="muted center pad">Cargando…</p>
+
+export function Avatar({ p, size }) {
+  return (
+    <div className={'avatar ' + (size || '')}>
+      {p.avatar ? <img src={p.avatar} alt="" /> : (p.name || '?')[0]}
+    </div>
+  )
+}
+
+export const Verified = ({ p }) =>
+  p?.verif_status === 'verificado' ? <span className="verified" title="Profesional verificado: alta de autónomo o empresa comprobada">✔ Verificado</span> : null
+
+// Tarjeta para activar los avisos push en este móvil
+export function PushCard({ text }) {
+  const [state, setState] = useState('checking')
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    import('./lib/push').then(async (m) => {
+      if (await m.pushActive()) return setState('on')
+      if (m.isIOS() && !m.isStandalone()) return setState('ios')
+      setState(m.pushSupported() ? 'off' : 'unsupported')
+    })
+  }, [])
+  if (state === 'on' || state === 'checking' || state === 'unsupported') return null
+  async function enable() {
+    setErr('')
+    try {
+      const m = await import('./lib/push')
+      await m.enablePush()
+      setState('on')
+    } catch (e) {
+      setErr(e.message)
+    }
+  }
+  return (
+    <div className="card push">
+      <b>🔔 Avisos</b>
+      {state === 'ios' ? (
+        <p className="small">Para recibir avisos en iPhone: pulsa <b>Compartir</b> (□↑) › <b>Añadir a pantalla de inicio</b>, y abre Manitas desde ese icono.</p>
+      ) : (
+        <>
+          <p className="small">{text}</p>
+          <button className="btn primary sm" onClick={enable}>Activar avisos</button>
+        </>
+      )}
+      {err && <p className="error">{err}</p>}
+    </div>
+  )
+}
+
+// Denunciar o bloquear a otro usuario
+export function ReportBlock({ targetId, jobId }) {
+  const [open, setOpen] = useState(null)
+  const [reason, setReason] = useState('')
+  const [msg, setMsg] = useState('')
+  const blocked = useLoad(() => api.isBlocked(targetId), [targetId])
+  async function sendReport(e) {
+    e.preventDefault()
+    try {
+      await api.report({ target_id: targetId, job_id: jobId, reason })
+      setMsg('Denuncia enviada. La revisaremos.')
+      setOpen(null)
+    } catch (e) {
+      setMsg(e.message)
+    }
+  }
+  async function toggleBlock() {
+    if (!blocked.data && !confirm('¿Bloquear a este usuario? No volveréis a coincidir en solicitudes ni urgencias.')) return
+    await (blocked.data ? api.unblock(targetId) : api.block(targetId))
+    blocked.reload()
+  }
+  return (
+    <div className="reportblock">
+      {open === 'report' ? (
+        <form className="card form" onSubmit={sendReport}>
+          <b>Denunciar</b>
+          <textarea rows={3} required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Cuéntanos qué ha pasado" />
+          <div className="row">
+            <button type="button" className="btn link" onClick={() => setOpen(null)}>Cancelar</button>
+            <button className="btn danger sm">Enviar denuncia</button>
+          </div>
+        </form>
+      ) : (
+        <div className="row center-row">
+          <button className="btn link small" onClick={() => setOpen('report')}>⚠️ Denunciar</button>
+          <button className="btn link small" onClick={toggleBlock}>{blocked.data ? 'Desbloquear' : '🚫 Bloquear'}</button>
+        </div>
+      )}
+      {msg && <p className="ok center">{msg}</p>}
+    </div>
+  )
+}

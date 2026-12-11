@@ -293,3 +293,427 @@ begin
     raise exception 'Cambio de estado no permitido';
   end if;
 end $$;
+
+-- ─── Mejoras (ver también 004_mejoras.sql) ───
+
+create extension if not exists pg_net;
+
+-- ─── Columnas nuevas ───
+alter table public.profiles add column if not exists avatar text;
+alter table public.profiles add column if not exists verif_status text not null default 'none';
+alter table public.profiles add column if not exists verif_doc text;
+alter table public.profiles add column if not exists blocked boolean not null default false;
+alter table public.messages add column if not exists photo text;
+
+-- Lectura: solo columnas públicas. Escritura: solo las que el usuario puede cambiar.
+revoke select, update on public.profiles from authenticated, anon;
+grant select (id, role, name, zone, zones, town, trades, bio, photos, avatar, available, verif_status, blocked, created_at)
+  on public.profiles to authenticated, anon;
+grant update (name, phone, zone, zones, town, trades, bio, photos, avatar, available) on public.profiles to authenticated;
+
+-- ─── Administradores ───
+create table if not exists public.admins (email text primary key);
+alter table public.admins enable row level security;
+insert into public.admins values ('sllotca@gmail.com'), ('sllotca+manitas@gmail.com') on conflict do nothing;
+
+create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = public as
+$$ select exists (select 1 from admins where email = auth.jwt()->>'email') $$;
+
+-- Cuenta en regla: código 2FA metido si lo tiene activado, y no bloqueada por el administrador
+create or replace function public.mfa_ok() returns boolean
+language sql stable security definer set search_path = public, auth as $$
+  select (coalesce(auth.jwt()->>'aal', 'aal1') = 'aal2'
+          or not exists (select 1 from auth.mfa_factors where user_id = auth.uid() and status = 'verified'))
+     and not coalesce((select blocked from public.profiles where id = auth.uid()), false)
+$$;
+
+-- ─── Perfiles visibles (y perfil público de profesionales sin cuenta) ───
+drop policy if exists "perfiles visibles" on public.profiles;
+create policy "perfiles visibles" on public.profiles for select to authenticated using (not blocked or id = auth.uid());
+drop policy if exists "perfiles publicos" on public.profiles;
+create policy "perfiles publicos" on public.profiles for select to anon using (role = 'pro' and not blocked);
+
+drop view if exists public.profiles_rated;
+create view public.profiles_rated with (security_invoker = on) as
+  select p.id, p.role, p.name, p.zone, p.zones, p.town, p.trades, p.bio, p.photos, p.avatar, p.available,
+         p.verif_status, p.created_at, r.rating, coalesce(r.reviews_count, 0) as reviews_count
+  from public.profiles p
+  left join (select to_id, avg(stars)::float as rating, count(*) as reviews_count
+             from public.reviews group by to_id) r on r.to_id = p.id;
+grant select on public.profiles_rated to authenticated, anon;
+
+grant select on public.reviews to anon;
+drop policy if exists "valoraciones publicas" on public.reviews;
+create policy "valoraciones publicas" on public.reviews for select to anon using (true);
+
+-- ─── Bloqueos entre usuarios ───
+create table if not exists public.blocks (
+  blocker uuid not null references public.profiles on delete cascade,
+  blocked uuid not null references public.profiles on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked)
+);
+alter table public.blocks enable row level security;
+grant select, insert, delete on public.blocks to authenticated;
+drop policy if exists "mis bloqueos" on public.blocks;
+create policy "mis bloqueos" on public.blocks for all to authenticated
+  using (blocker = auth.uid() and public.mfa_ok()) with check (blocker = auth.uid() and public.mfa_ok());
+
+create or replace function public.blocked_between(a uuid, b uuid) returns boolean language sql stable security definer set search_path = public as
+$$ select exists (select 1 from blocks where (blocker = a and blocked = b) or (blocker = b and blocked = a)) $$;
+
+-- ─── Denuncias ───
+create table if not exists public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references public.profiles on delete cascade,
+  target_id uuid not null references public.profiles on delete cascade,
+  job_id uuid references public.jobs on delete set null,
+  reason text not null,
+  status text not null default 'pendiente' check (status in ('pendiente','resuelta')),
+  admin_note text,
+  created_at timestamptz not null default now()
+);
+alter table public.reports enable row level security;
+grant select, insert on public.reports to authenticated;
+drop policy if exists "mis denuncias" on public.reports;
+create policy "mis denuncias" on public.reports for select to authenticated using (reporter_id = auth.uid());
+drop policy if exists "denunciar" on public.reports;
+create policy "denunciar" on public.reports for insert to authenticated
+  with check (reporter_id = auth.uid() and status = 'pendiente' and admin_note is null and public.mfa_ok());
+
+-- ─── Ofertas: una solicitud se envía a varios profesionales; el primero que acepta se la queda ───
+create table if not exists public.job_offers (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid not null references public.jobs on delete cascade,
+  pro_id uuid not null references public.profiles on delete cascade,
+  round int not null default 1,
+  status text not null default 'pendiente' check (status in ('pendiente','aceptada','rechazada','expirada')),
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  unique (job_id, pro_id)
+);
+create index if not exists job_offers_pro_idx on public.job_offers (pro_id, status);
+alter table public.job_offers enable row level security;
+grant select on public.job_offers to authenticated;
+drop policy if exists "ver ofertas" on public.job_offers;
+create policy "ver ofertas" on public.job_offers for select to authenticated
+  using (public.mfa_ok() and (pro_id = auth.uid()
+         or exists (select 1 from public.jobs j where j.id = job_id and j.client_id = auth.uid())));
+
+create or replace function public.has_offer(j uuid) returns boolean language sql stable security definer set search_path = public as
+$$ select exists (select 1 from job_offers where job_id = j and pro_id = auth.uid()) $$;
+
+-- Las solicitudes directas se crean sin profesional; se le asigna al aceptar
+drop policy if exists "crear trabajo" on public.jobs;
+create policy "crear trabajo" on public.jobs for insert to authenticated
+  with check (client_id = auth.uid() and pro_id is null
+              and ((type = 'directa' and status = 'pendiente') or (type = 'urgencia' and status = 'abierta')));
+drop policy if exists "ver mis trabajos" on public.jobs;
+create policy "ver mis trabajos" on public.jobs for select to authenticated
+  using (client_id = auth.uid() or pro_id = auth.uid() or public.has_offer(id)
+         or (type = 'urgencia' and status = 'abierta' and public.is_pro()));
+
+-- Horas que tiene un profesional para responder antes de que el cliente pueda ampliar
+create or replace function public.offer_hours() returns int language sql immutable as $$ select 24 $$;
+
+create or replace function public.cat_name(c text) returns text language sql immutable as $$
+  select case c when 'fontaneria' then 'Fontanería' when 'electricidad' then 'Electricidad'
+    when 'albanileria' then 'Albañilería' when 'carpinteria' then 'Carpintería'
+    when 'pintura' then 'Pintura' when 'manitas' then 'Manitas' else c end $$;
+
+-- Enviar la solicitud: a un profesional concreto (target) o a los 3 más cercanos que no se hayan pedido antes
+create or replace function public.send_offers(job uuid, target uuid default null) returns int
+language plpgsql security definer set search_path = public as $$
+declare j jobs; r int; n int;
+begin
+  if not mfa_ok() then raise exception 'Falta el código de verificación'; end if;
+  select * into j from jobs where id = job;
+  if j.id is null or j.client_id <> auth.uid() then raise exception 'No permitido'; end if;
+  if j.type <> 'directa' or j.status <> 'pendiente' then raise exception 'Esta solicitud ya no está abierta'; end if;
+  if exists (select 1 from job_offers where job_id = job and status = 'pendiente'
+             and created_at > now() - make_interval(hours => offer_hours())) then
+    raise exception 'Espera a que respondan los profesionales a los que ya se ha enviado';
+  end if;
+  update job_offers set status = 'expirada' where job_id = job and status = 'pendiente';
+  select coalesce(max(round), 0) + 1 into r from job_offers where job_id = job;
+
+  insert into job_offers (job_id, pro_id, round)
+  select job, p.id, r from profiles p
+   left join (select to_id, avg(stars) as rating from reviews group by to_id) rv on rv.to_id = p.id
+   where p.role = 'pro' and not p.blocked and p.id <> auth.uid()
+     and (target is null or p.id = target)
+     and (target is not null or (j.category = any(p.trades) and j.zone = any(p.zones)))
+     and not exists (select 1 from job_offers o where o.job_id = job and o.pro_id = p.id)
+     and not blocked_between(auth.uid(), p.id)
+   order by coalesce(lower(p.town) = lower(j.town), false) desc, rv.rating desc nulls last, random()
+   limit case when target is null then 3 else 1 end;
+  get diagnostics n = row_count;
+  if n = 0 then raise exception 'No quedan más profesionales disponibles para este trabajo en tu zona'; end if;
+  return n;
+end $$;
+
+create or replace function public.accept_offer(offer uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare o job_offers;
+begin
+  if not mfa_ok() then return false; end if;
+  select * into o from job_offers where id = offer and pro_id = auth.uid() and status = 'pendiente';
+  if o.id is null then return false; end if;
+  if o.created_at < now() - make_interval(hours => offer_hours()) then
+    update job_offers set status = 'expirada' where id = offer; return false; end if;
+  update jobs set status = 'aceptado', pro_id = auth.uid(), accepted_at = now()
+   where id = o.job_id and status = 'pendiente' and pro_id is null;
+  if not found then update job_offers set status = 'expirada' where id = offer; return false; end if;
+  update job_offers set status = 'aceptada', responded_at = now() where id = offer;
+  update job_offers set status = 'expirada' where job_id = o.job_id and id <> offer and status = 'pendiente';
+  return true;
+end $$;
+
+create or replace function public.reject_offer(offer uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare o job_offers; j jobs;
+begin
+  if not mfa_ok() then raise exception 'Falta el código de verificación'; end if;
+  update job_offers set status = 'rechazada', responded_at = now()
+   where id = offer and pro_id = auth.uid() and status = 'pendiente' returning * into o;
+  if o.id is null then raise exception 'Esta solicitud ya no está pendiente'; end if;
+  if not exists (select 1 from job_offers where job_id = o.job_id and status = 'pendiente') then
+    select * into j from jobs where id = o.job_id;
+    perform notify_user(j.client_id, 'Nadie ha aceptado todavía',
+      'Tu solicitud de ' || cat_name(j.category) || ' no ha sido aceptada. Puedes enviarla a otros profesionales.',
+      '#/trabajo/' || j.id);
+  end if;
+end $$;
+
+drop function if exists public.respond_job(uuid, boolean);
+
+create or replace function public.accept_urgencia(job uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare c uuid;
+begin
+  if not is_pro() or not mfa_ok() then return false; end if;
+  select client_id into c from jobs where id = job;
+  if blocked_between(auth.uid(), c) then return false; end if;
+  update jobs set status = 'aceptado', pro_id = auth.uid(), accepted_at = now()
+   where id = job and type = 'urgencia' and status = 'abierta';
+  return found;
+end $$;
+
+-- ─── Presupuestos ───
+create table if not exists public.quotes (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid not null references public.jobs on delete cascade,
+  pro_id uuid not null references public.profiles on delete cascade,
+  amount numeric not null check (amount >= 0),
+  fecha date,
+  notes text default '',
+  status text not null default 'pendiente' check (status in ('pendiente','aceptado','rechazado')),
+  created_at timestamptz not null default now()
+);
+alter table public.quotes enable row level security;
+grant select, insert on public.quotes to authenticated;
+drop policy if exists "ver presupuestos" on public.quotes;
+create policy "ver presupuestos" on public.quotes for select to authenticated using (public.is_party(job_id) and public.mfa_ok());
+drop policy if exists "enviar presupuesto" on public.quotes;
+create policy "enviar presupuesto" on public.quotes for insert to authenticated
+  with check (pro_id = auth.uid() and status = 'pendiente' and public.mfa_ok()
+    and exists (select 1 from public.jobs j where j.id = job_id and j.pro_id = auth.uid() and j.status = 'aceptado'));
+
+create or replace function public.respond_quote(quote uuid, accept boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare q quotes;
+begin
+  if not mfa_ok() then raise exception 'Falta el código de verificación'; end if;
+  update quotes set status = case when accept then 'aceptado' else 'rechazado' end
+   where id = quote and status = 'pendiente'
+     and exists (select 1 from jobs j where j.id = quotes.job_id and j.client_id = auth.uid())
+  returning * into q;
+  if q.id is null then raise exception 'Este presupuesto ya no está pendiente'; end if;
+  perform notify_user(q.pro_id, case when accept then 'Presupuesto aceptado ✅' else 'Presupuesto rechazado' end,
+    'Presupuesto de ' || q.amount || ' €', '#/trabajo/' || q.job_id);
+end $$;
+
+-- ─── Verificación de profesionales ───
+insert into storage.buckets (id, name, public) values ('documentos', 'documentos', false) on conflict (id) do nothing;
+drop policy if exists "subir mis documentos" on storage.objects;
+create policy "subir mis documentos" on storage.objects for insert to authenticated
+  with check (bucket_id = 'documentos' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "ver documentos" on storage.objects;
+create policy "ver documentos" on storage.objects for select to authenticated
+  using (bucket_id = 'documentos' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+
+create or replace function public.request_verification(doc text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not mfa_ok() or not is_pro() then raise exception 'No permitido'; end if;
+  if split_part(doc, '/', 1) <> auth.uid()::text then raise exception 'No permitido'; end if;
+  update profiles set verif_doc = doc, verif_status = 'pendiente' where id = auth.uid();
+end $$;
+
+-- ─── Funciones del administrador ───
+create or replace function public.admin_users(q text default '') returns json
+language plpgsql stable security definer set search_path = public, auth as $$
+begin
+  if not is_admin() then raise exception 'No permitido'; end if;
+  return (select coalesce(json_agg(x order by x.created_at desc), '[]') from (
+    select p.id, u.email, p.name, p.role, p.town, p.zone, p.phone, p.verif_status, p.verif_doc, p.blocked, p.created_at,
+           (select count(*) from jobs j where j.client_id = p.id or j.pro_id = p.id) as jobs
+      from profiles p join auth.users u on u.id = p.id
+     where q = '' or p.name ilike '%' || q || '%' or u.email ilike '%' || q || '%' or p.town ilike '%' || q || '%'
+     order by p.created_at desc limit 200) x);
+end $$;
+
+create or replace function public.admin_jobs() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No permitido'; end if;
+  return (select coalesce(json_agg(x order by x.created_at desc), '[]') from (
+    select j.id, j.type, j.category, j.status, j.town, j.zone, j.description, j.created_at,
+           c.name as client_name, p.name as pro_name
+      from jobs j join profiles c on c.id = j.client_id left join profiles p on p.id = j.pro_id
+     order by j.created_at desc limit 200) x);
+end $$;
+
+create or replace function public.admin_reports() returns json
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No permitido'; end if;
+  return (select coalesce(json_agg(x order by x.status desc, x.created_at desc), '[]') from (
+    select r.*, a.name as reporter_name, t.name as target_name, t.blocked as target_blocked
+      from reports r join profiles a on a.id = r.reporter_id join profiles t on t.id = r.target_id
+     order by r.created_at desc limit 200) x);
+end $$;
+
+create or replace function public.admin_set_blocked(uid uuid, value boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No permitido'; end if;
+  update profiles set blocked = value, available = case when value then false else available end where id = uid;
+end $$;
+
+create or replace function public.admin_set_verif(uid uuid, value text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() or value not in ('none','pendiente','verificado','rechazado') then raise exception 'No permitido'; end if;
+  update profiles set verif_status = value where id = uid;
+  perform notify_user(uid, case value when 'verificado' then 'Perfil verificado ✅' else 'Verificación revisada' end,
+    case value when 'verificado' then 'Ya tienes la insignia de profesional verificado.'
+               else 'Revisa tu perfil: no hemos podido verificar el documento.' end, '#/perfil');
+end $$;
+
+create or replace function public.admin_resolve_report(rid uuid, note text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'No permitido'; end if;
+  update reports set status = 'resuelta', admin_note = note where id = rid;
+end $$;
+
+-- ─── Avisos (notificaciones push) ───
+create table if not exists public.push_subscriptions (
+  endpoint text primary key,
+  user_id uuid not null references public.profiles on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.push_subscriptions enable row level security;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;
+drop policy if exists "mis avisos" on public.push_subscriptions;
+create policy "mis avisos" on public.push_subscriptions for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Ajustes internos (no accesibles desde la app): push_url y push_secret
+create table if not exists public.app_secrets (key text primary key, value text not null);
+alter table public.app_secrets enable row level security;
+revoke all on public.app_secrets from anon, authenticated;
+
+create or replace function public.notify_user(uid uuid, title text, body text, url text) returns void
+language plpgsql security definer set search_path = public as $$
+declare purl text; psecret text;
+begin
+  select value into purl from app_secrets where key = 'push_url';
+  select value into psecret from app_secrets where key = 'push_secret';
+  if purl is null or uid is null then return; end if;
+  if not exists (select 1 from push_subscriptions where user_id = uid) then return; end if;
+  perform net.http_post(url := purl,
+    body := jsonb_build_object('user_id', uid, 'title', title, 'body', body, 'url', url),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', psecret));
+exception when others then
+  raise warning 'notify_user: %', sqlerrm; -- un fallo al avisar nunca debe romper la operación
+end $$;
+revoke execute on function public.notify_user(uuid, text, text, text) from public, anon, authenticated;
+
+-- Disparadores que generan avisos
+create or replace function public.trg_offer_notify() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare j jobs;
+begin
+  select * into j from jobs where id = new.job_id;
+  perform notify_user(new.pro_id, 'Nueva solicitud: ' || cat_name(j.category),
+    coalesce(nullif(j.town, ''), j.zone) || ' · ' || left(j.description, 80), '#/trabajo/' || j.id);
+  return new;
+end $$;
+drop trigger if exists offer_notify on public.job_offers;
+create trigger offer_notify after insert on public.job_offers for each row execute function public.trg_offer_notify();
+
+create or replace function public.trg_job_notify() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare p record; other uuid; pname text;
+begin
+  if tg_op = 'INSERT' and new.type = 'urgencia' then
+    for p in select id from profiles where role = 'pro' and available and not blocked
+              and new.category = any(trades) and new.zone = any(zones) and id <> new.client_id
+              and not blocked_between(id, new.client_id) loop
+      perform notify_user(p.id, '🚨 Urgencia: ' || cat_name(new.category) || ' · ' || coalesce(new.price::text, '') || ' €',
+        coalesce(nullif(new.town, ''), new.zone) || ' · ' || left(new.description, 80), '#/trabajo/' || new.id);
+    end loop;
+  elsif tg_op = 'UPDATE' and new.status is distinct from old.status then
+    if new.status = 'aceptado' then
+      select name into pname from profiles where id = new.pro_id;
+      perform notify_user(new.client_id, '¡Aceptado! ' || cat_name(new.category),
+        coalesce(pname, 'Un profesional') || ' se encarga de tu trabajo. Ya podéis hablar por el chat.', '#/trabajo/' || new.id);
+    elsif new.status = 'terminado' then
+      other := case when auth.uid() = new.client_id then new.pro_id else new.client_id end;
+      perform notify_user(other, 'Trabajo terminado', 'Valora cómo ha ido: ' || cat_name(new.category), '#/trabajo/' || new.id);
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists job_notify on public.jobs;
+create trigger job_notify after insert or update on public.jobs for each row execute function public.trg_job_notify();
+
+create or replace function public.trg_message_notify() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare j jobs; sname text;
+begin
+  select * into j from jobs where id = new.job_id;
+  select name into sname from profiles where id = new.sender_id;
+  perform notify_user(case when new.sender_id = j.client_id then j.pro_id else j.client_id end,
+    'Mensaje de ' || coalesce(sname, ''), case when new.photo is not null and new.text = '' then '📷 Foto' else left(new.text, 100) end,
+    '#/trabajo/' || j.id);
+  return new;
+end $$;
+drop trigger if exists message_notify on public.messages;
+create trigger message_notify after insert on public.messages for each row execute function public.trg_message_notify();
+
+create or replace function public.trg_quote_notify() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare j jobs;
+begin
+  select * into j from jobs where id = new.job_id;
+  perform notify_user(j.client_id, 'Nuevo presupuesto: ' || new.amount || ' €', cat_name(j.category) || '. Ábrelo para aceptarlo.', '#/trabajo/' || j.id);
+  return new;
+end $$;
+drop trigger if exists quote_notify on public.quotes;
+create trigger quote_notify after insert on public.quotes for each row execute function public.trg_quote_notify();
+
+-- ─── Permisos de funciones ───
+revoke execute on function public.send_offers(uuid, uuid), public.accept_offer(uuid), public.reject_offer(uuid),
+  public.respond_quote(uuid, boolean), public.request_verification(text), public.admin_users(text), public.admin_jobs(),
+  public.admin_reports(), public.admin_set_blocked(uuid, boolean), public.admin_set_verif(uuid, text),
+  public.admin_resolve_report(uuid, text) from public, anon;
+grant execute on function public.send_offers(uuid, uuid), public.accept_offer(uuid), public.reject_offer(uuid),
+  public.respond_quote(uuid, boolean), public.request_verification(text), public.admin_users(text), public.admin_jobs(),
+  public.admin_reports(), public.admin_set_blocked(uuid, boolean), public.admin_set_verif(uuid, text),
+  public.admin_resolve_report(uuid, text), public.is_admin(), public.blocked_between(uuid, uuid), public.has_offer(uuid)
+  to authenticated;

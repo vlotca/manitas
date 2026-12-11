@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
-import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, lugar } from '../config'
-import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading } from '../ui'
+import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, HORAS_OFERTA, lugar } from '../config'
+import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading, Avatar, Verified, ReportBlock } from '../ui'
 
-export function JobRow({ j }) {
+export function JobRow({ j, badge }) {
   return (
     <div className="card job" onClick={() => go(`/trabajo/${j.id}`)}>
       <span className="ico">{catIcono(j.category)}</span>
@@ -12,7 +12,7 @@ export function JobRow({ j }) {
         <div className="small muted ellipsis">{j.description}</div>
         <div className="small muted">📍 {lugar(j)} · {fecha(j.created_at)}</div>
       </div>
-      <StatusBadge status={j.status} />
+      {badge || <StatusBadge status={j.status} />}
     </div>
   )
 }
@@ -38,6 +38,9 @@ export function Jobs() {
   )
 }
 
+const caducada = (o) => o.status === 'pendiente' && Date.now() - new Date(o.created_at) > HORAS_OFERTA * 3600e3
+const OFERTA = { pendiente: 'Esperando respuesta', aceptada: '✅ Aceptada', rechazada: 'Rechazada', expirada: 'Sin respuesta' }
+
 export function JobDetail({ id }) {
   const { me } = useSession()
   const job = useLoad(() => api.getJob(id), [id], 8000)
@@ -47,26 +50,37 @@ export function JobDetail({ id }) {
   const other = useLoad(() => (otherId ? api.getProfile(otherId) : null), [otherId])
   const contactable = j && ['aceptado', 'terminado'].includes(j.status)
   const phone = useLoad(() => (contactable ? api.getContact(j.id) : null), [contactable, j?.id])
-  const [err, setErr] = useState('')
+  const offers = useLoad(() => (j && isClient && j.type === 'directa' ? api.listOffers(j.id) : null), [j?.id, j?.status, isClient], 15000)
+  const myOffer = useLoad(() => (j && !isClient && j.type === 'directa' && j.status === 'pendiente' ? api.myOfferFor(j.id) : null), [j?.id, j?.status, isClient])
+  const [err, setErr] = useState(() => sessionStorage.getItem('job_msg_' + id) || '')
 
-  if (!j) return <><Header title="Trabajo" back />{job.loading ? <Loading /> : <p className="pad">No encontrado</p>}</>
+  if (!j) return <><Header title="Trabajo" back />{job.loading ? <Loading /> : <p className="pad">No encontrado o ya no disponible.</p>}</>
 
   const act = async (fn) => {
     setErr('')
+    sessionStorage.removeItem('job_msg_' + id)
     try {
       await fn()
-      job.reload()
     } catch (e) {
       setErr(e.message)
     }
+    job.reload()
+    offers.reload()
+    myOffer.reload()
   }
   const takeUrgencia = () =>
     act(async () => {
-      const ok = await api.acceptUrgencia(j.id)
-      if (!ok) throw new Error('Otro profesional la ha aceptado antes.')
+      if (!(await api.acceptUrgencia(j.id))) throw new Error('Otro profesional la ha aceptado antes.')
+    })
+  const takeOffer = () =>
+    act(async () => {
+      if (!(await api.acceptOffer(myOffer.data.id))) throw new Error('Otro profesional la ha aceptado antes o la solicitud ha caducado.')
     })
 
+  const pendientes = (offers.data || []).filter((o) => o.status === 'pendiente' && !caducada(o))
+  const puedeAmpliar = isClient && j.type === 'directa' && j.status === 'pendiente' && offers.data && pendientes.length === 0
   const chatOpen = ['aceptado', 'terminado'].includes(j.status) && otherId
+
   return (
     <>
       <Header title={(j.type === 'urgencia' ? '🚨 ' : '') + catNombre(j.category)} back />
@@ -79,42 +93,131 @@ export function JobDetail({ id }) {
           {j.price && <div className="price sm"><span>Precio de salida</span><b>{j.price} €</b><small>{TEXTO_PRECIO_URGENCIA}</small></div>}
         </div>
 
+        {/* Cliente: a quién se ha enviado */}
+        {isClient && j.type === 'directa' && j.status === 'pendiente' && offers.data && (
+          <div className="card">
+            <b>Enviada a</b>
+            <div className="offers">
+              {offers.data.map((o) => (
+                <div key={o.id} className="offer">
+                  <a href={`#/pro/${o.pro_id}`}>{o.pro?.name}</a>
+                  <span className="small muted">{caducada(o) ? 'Sin respuesta' : OFERTA[o.status]}</span>
+                </div>
+              ))}
+              {offers.data.length === 0 && <p className="small muted">Aún no se ha enviado a nadie.</p>}
+            </div>
+            {pendientes.length > 0 && <p className="small muted">El primero que acepte se queda el trabajo. Tienen {HORAS_OFERTA} h para responder.</p>}
+            {puedeAmpliar && (
+              <button className="btn primary" style={{ marginTop: 8, width: '100%' }} onClick={() => act(() => api.sendOffers(j.id))}>
+                Enviar a otros 3 profesionales
+              </button>
+            )}
+          </div>
+        )}
+
         {other.data && (
           <div className="card pro" onClick={() => other.data.role === 'pro' && go(`/pro/${other.data.id}`)}>
-            <div className="avatar">{other.data.name[0]}</div>
+            <Avatar p={other.data} />
             <div className="grow">
               <span className="small muted">{isClient ? 'Profesional' : 'Cliente'}</span>
-              <div><b>{other.data.name}</b></div>
+              <div><b>{other.data.name}</b> <Verified p={other.data} /></div>
               <Stars value={other.data.rating} count={other.data.reviews_count} />
             </div>
             {chatOpen && phone.data && <a className="btn sm" href={`tel:${phone.data.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>📞</a>}
           </div>
         )}
 
-        {/* Acciones según rol y estado */}
         <div className="actions">
-          {!isClient && j.status === 'pendiente' && j.pro_id === me.id && (
+          {myOffer.data?.status === 'pendiente' && (
             <>
-              <button className="btn primary" onClick={() => act(() => api.respondJob(j.id, true))}>Aceptar</button>
-              <button className="btn" onClick={() => act(() => api.respondJob(j.id, false))}>Rechazar</button>
+              <button className="btn primary" onClick={takeOffer}>Aceptar el trabajo</button>
+              <button className="btn" onClick={() => act(() => api.rejectOffer(myOffer.data.id))}>Rechazar</button>
+              <p className="small muted center">Se ha enviado a varios profesionales: el primero que acepta se lo queda.</p>
             </>
           )}
           {!isClient && j.status === 'abierta' && <button className="btn danger" onClick={takeUrgencia}>Me lo quedo · voy para allá</button>}
           {isClient && ['pendiente', 'abierta'].includes(j.status) && (
-            <button className="btn" onClick={() => act(() => api.setStatus(j.id, 'cancelado'))}>Cancelar solicitud</button>
+            <button className="btn" onClick={() => confirm('¿Cancelar la solicitud?') && act(() => api.setStatus(j.id, 'cancelado'))}>Cancelar solicitud</button>
           )}
-          {isClient && j.status === 'rechazado' && (
-            <button className="btn primary" onClick={() => go(`/pros?cat=${j.category}`)}>Buscar otro profesional</button>
-          )}
-          {j.status === 'aceptado' && <button className="btn primary" onClick={() => act(() => api.setStatus(j.id, 'terminado'))}>Marcar como terminado</button>}
+          {j.status === 'aceptado' && <button className="btn primary" onClick={() => confirm('¿Marcar el trabajo como terminado?') && act(() => api.setStatus(j.id, 'terminado'))}>Marcar como terminado</button>}
         </div>
         {j.status === 'abierta' && isClient && <p className="muted small center">Avisando a profesionales cercanos… Esta pantalla se actualiza sola.</p>}
         {err && <p className="error">{err}</p>}
 
+        {chatOpen && <Quotes job={j} isClient={isClient} />}
         {j.status === 'terminado' && otherId && <ReviewBox job={j} toId={otherId} />}
         {chatOpen && <Chat jobId={j.id} />}
+        {otherId && <ReportBlock targetId={otherId} jobId={j.id} />}
       </main>
     </>
+  )
+}
+
+function Quotes({ job, isClient }) {
+  const quotes = useLoad(() => api.listQuotes(job.id), [job.id], 15000)
+  const [f, setF] = useState({ amount: '', fecha: '', notes: '' })
+  const [open, setOpen] = useState(false)
+  const [err, setErr] = useState('')
+  const list = quotes.data || []
+  const pendiente = list.some((q) => q.status === 'pendiente')
+  const aceptado = list.some((q) => q.status === 'aceptado')
+
+  async function send(e) {
+    e.preventDefault()
+    setErr('')
+    try {
+      await api.sendQuote({ job_id: job.id, amount: Number(String(f.amount).replace(',', '.')), fecha: f.fecha, notes: f.notes })
+      setOpen(false)
+      setF({ amount: '', fecha: '', notes: '' })
+      quotes.reload()
+    } catch (e) {
+      setErr(e.message)
+    }
+  }
+  async function respond(q, accept) {
+    try {
+      await api.respondQuote(q.id, accept)
+      quotes.reload()
+    } catch (e) {
+      setErr(e.message)
+    }
+  }
+  if (!list.length && (isClient || job.status !== 'aceptado')) return null
+  return (
+    <div className="card form">
+      <b>Presupuesto</b>
+      {list.map((q) => (
+        <div key={q.id} className="card quote">
+          <div className="row">
+            <span className="amount">{Number(q.amount).toLocaleString('es-ES')} €</span>
+            <StatusBadge status={q.status === 'aceptado' ? 'aceptado' : q.status === 'rechazado' ? 'rechazado' : 'pendiente'} />
+          </div>
+          <div className="small muted">IVA incluido{q.fecha ? ' · Fecha: ' + new Date(q.fecha).toLocaleDateString('es-ES') : ''}</div>
+          {q.notes && <p>{q.notes}</p>}
+          {isClient && q.status === 'pendiente' && (
+            <div className="row">
+              <button className="btn" onClick={() => respond(q, false)}>Rechazar</button>
+              <button className="btn primary" onClick={() => respond(q, true)}>Aceptar presupuesto</button>
+            </div>
+          )}
+        </div>
+      ))}
+      {!isClient && job.status === 'aceptado' && !pendiente && !aceptado && !open && (
+        <button className="btn primary" onClick={() => setOpen(true)}>{list.length ? 'Enviar otro presupuesto' : 'Enviar presupuesto'}</button>
+      )}
+      {open && (
+        <form className="form" onSubmit={send}>
+          <label>Importe total (IVA incluido)<input inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required placeholder="Ej.: 180" /></label>
+          <label>Fecha prevista<input type="date" value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} /></label>
+          <label>Qué incluye<textarea rows={3} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="Mano de obra, materiales, retirada de escombro…" /></label>
+          <div className="row">
+            <button type="button" className="btn link" onClick={() => setOpen(false)}>Cancelar</button>
+            <button className="btn primary">Enviar</button>
+          </div>
+        </form>
+      )}
+      {err && <p className="error">{err}</p>}
+    </div>
   )
 }
 
@@ -148,6 +251,9 @@ function Chat({ jobId }) {
   const { me } = useSession()
   const msgs = useLoad(() => api.listMessages(jobId), [jobId], 4000)
   const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [zoom, setZoom] = useState(null)
   const end = useRef(null)
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'nearest' })
@@ -157,8 +263,27 @@ function Chat({ jobId }) {
     if (!text.trim()) return
     const t = text
     setText('')
-    await api.sendMessage(jobId, t.trim())
+    try {
+      await api.sendMessage(jobId, t.trim())
+    } catch (e) {
+      setErr(e.message)
+    }
     msgs.reload()
+  }
+  async function sendPhoto(e) {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    setBusy(true)
+    setErr('')
+    try {
+      const url = await api.uploadPhoto(file)
+      await api.sendMessage(jobId, '', url)
+      msgs.reload()
+    } catch (e) {
+      setErr(e.message)
+    }
+    setBusy(false)
   }
   return (
     <div className="chat card">
@@ -167,6 +292,7 @@ function Chat({ jobId }) {
         {msgs.data?.length === 0 && <p className="muted small">Escribe para acordar día, hora y presupuesto.</p>}
         {msgs.data?.map((m) => (
           <div key={m.id} className={'msg ' + (m.sender_id === me.id ? 'me' : '')}>
+            {m.photo && <img src={m.photo} alt="" onClick={() => setZoom(m.photo)} />}
             {m.text}
             <small>{fecha(m.created_at)}</small>
           </div>
@@ -174,9 +300,15 @@ function Chat({ jobId }) {
         <div ref={end} />
       </div>
       <form onSubmit={send} className="send">
+        <label className="ph-btn" title="Enviar foto">
+          {busy ? '…' : '📷'}
+          <input type="file" accept="image/*" hidden onChange={sendPhoto} />
+        </label>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Mensaje…" />
         <button className="btn primary">➤</button>
       </form>
+      {err && <p className="error">{err}</p>}
+      {zoom && <div className="lightbox" onClick={() => setZoom(null)}><img src={zoom} alt="" /></div>}
     </div>
   )
 }

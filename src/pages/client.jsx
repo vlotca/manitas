@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, catNombre, catIcono, lugar, zonasDe } from '../config'
-import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, StatusBadge } from '../ui'
+import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
 
@@ -13,6 +13,7 @@ export function ClientHome() {
     <>
       <Header title={`Hola, ${me.name.split(' ')[0]}`} />
       <main>
+        <PushCard text="Activa los avisos para enterarte cuando un profesional acepte o te escriba." />
         <button className="urgent-cta" onClick={() => go('/urgencia')}>
           <span className="big">🚨 URGENCIA</span>
           <span>Fuga, apagón, cerradura… Aviso a los profesionales cercanos disponibles ahora</span>
@@ -48,6 +49,12 @@ export function ProList({ query }) {
     <>
       <Header title={cat ? catNombre(cat) : 'Profesionales'} back />
       <main>
+        {cat && (
+          <button className="btn primary" onClick={() => go(`/nuevo?cat=${cat}`)}>
+            Pedir presupuesto a los 3 más cercanos
+          </button>
+        )}
+        <p className="small muted center">o elige tú a un profesional concreto:</p>
         <div className="filters">
           <select value={cat} onChange={(e) => setCat(e.target.value)}>
             <option value="">Todos los oficios</option>
@@ -66,9 +73,9 @@ export function ProList({ query }) {
 export function ProCard({ p }) {
   return (
     <div className="card pro" onClick={() => go(`/pro/${p.id}`)}>
-      <div className="avatar">{p.photos?.[0] ? <img src={p.photos[0]} alt="" /> : p.name[0]}</div>
+      <Avatar p={p} />
       <div className="grow">
-        <b>{p.name}</b>
+        <b>{p.name}</b> <Verified p={p} />
         <div><Stars value={p.rating} count={p.reviews_count} /></div>
         <div className="small muted">📍 {lugar(p)} · {p.trades.map(catIcono).join(' ')}</div>
       </div>
@@ -77,21 +84,34 @@ export function ProCard({ p }) {
   )
 }
 
+// Perfil de un profesional. También es la página pública que se comparte por WhatsApp (#/p/id), visible sin cuenta.
 export function ProProfile({ id }) {
-  const { me } = useSession()
+  const me = useSession()?.me
   const p = useLoad(() => api.getProfile(id), [id])
   const reviews = useLoad(() => api.listReviews(id), [id])
-  if (!p.data) return <><Header title="" back />{p.loading ? <Loading /> : <p className="pad">No encontrado</p>}</>
+  if (!p.data) return <><Header title="" back={!!me} />{p.loading ? <Loading /> : <p className="pad">No encontrado</p>}</>
   const x = p.data
+  const mine = me?.id === x.id
+  const link = `${location.origin}${location.pathname}#/p/${x.id}`
+  const share = () => {
+    const text = `${x.name} · ${x.trades.map(catNombre).join(', ')} en ${lugar(x)}. Pídeme presupuesto en Manitas: ${link}`
+    if (navigator.share) navigator.share({ title: x.name, text }).catch(() => {})
+    else window.open('https://wa.me/?text=' + encodeURIComponent(text))
+  }
+  const pedir = () => {
+    if (me) return go(`/nuevo/${x.id}`)
+    sessionStorage.setItem('after_login', `/nuevo/${x.id}`)
+    go('/')
+  }
   return (
     <>
-      <Header title={x.name} back />
+      <Header title={x.name} back={!!me} />
       <main>
         <div className="card">
           <div className="pro">
-            <div className="avatar lg">{x.name[0]}</div>
+            <Avatar p={x} size="lg" />
             <div className="grow">
-              <b>{x.name}</b>
+              <b>{x.name}</b> <Verified p={x} />
               <div><Stars value={x.rating} count={x.reviews_count} /></div>
               <div className="small muted">📍 {lugar(x)}{x.available ? ' · 🟢 Disponible' : ''}</div>
             </div>
@@ -100,29 +120,33 @@ export function ProProfile({ id }) {
           <p className="small muted">Trabaja en: {zonasDe(x).join(', ')}</p>
           {x.bio && <p>{x.bio}</p>}
         </div>
+        {mine && <button className="btn whatsapp" onClick={share}>Compartir mi perfil por WhatsApp</button>}
         {x.photos?.length > 0 && (<><h2>Trabajos realizados</h2><Gallery photos={x.photos} /></>)}
         <h2>Valoraciones</h2>
         {reviews.data?.length === 0 && <p className="muted">Aún sin valoraciones.</p>}
         {reviews.data?.map((r) => (
           <div key={r.id} className="card review">
-            <Stars value={r.stars} /> <span className="small muted">· {r.from_name}</span>
+            <Stars value={r.stars} /> {r.from_name && <span className="small muted">· {r.from_name}</span>}
             {r.comment && <p>{r.comment}</p>}
           </div>
         ))}
-        {me.role === 'cliente' && (
+        {me && !mine && <ReportBlock targetId={x.id} />}
+        {(!me || me.role === 'cliente') && (
           <div className="sticky-cta">
-            <button className="btn primary" onClick={() => go(`/nuevo/${x.id}`)}>Enviar solicitud a {x.name.split(' ')[0]}</button>
+            <button className="btn primary" onClick={pedir}>Pedir presupuesto a {x.name.split(' ')[0]}</button>
           </div>
         )}
+        {!me && <p className="center small muted">Manitas · reparaciones y reformas en Madrid · <a href="#/legal">Privacidad</a></p>}
       </main>
     </>
   )
 }
 
-export function NewJob({ proId, urgent }) {
+// Nueva solicitud: a un profesional concreto (proId), a los 3 más cercanos (sin proId) o urgencia
+export function NewJob({ proId, urgent, query }) {
   const { me } = useSession()
   const pro = useLoad(() => (proId ? api.getProfile(proId) : null), [proId])
-  const [f, setF] = useState({ category: '', description: '', zone: me.zone || '', town: me.town || '', urgency: 'semana', photos: [] })
+  const [f, setF] = useState({ category: query?.get('cat') || '', description: '', zone: me.zone || '', town: me.town || '', urgency: 'semana', photos: [] })
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
@@ -134,17 +158,20 @@ export function NewJob({ proId, urgent }) {
     setBusy(true)
     setErr('')
     try {
-      const j = await api.createJob({
-        type: urgent ? 'urgencia' : 'directa',
-        pro_id: urgent ? null : proId,
-        category: f.category,
-        description: f.description,
-        zone: f.zone,
-        town: f.town,
-        urgency: urgent ? 'urgente' : f.urgency,
-        photos: f.photos,
-        price,
-      })
+      const j = await api.createJob(
+        {
+          type: urgent ? 'urgencia' : 'directa',
+          category: f.category,
+          description: f.description,
+          zone: f.zone,
+          town: f.town,
+          urgency: urgent ? 'urgente' : f.urgency,
+          photos: f.photos,
+          price,
+        },
+        proId,
+      )
+      if (j.offerError) sessionStorage.setItem('job_msg_' + j.id, j.offerError)
       go(`/trabajo/${j.id}`)
     } catch (e) {
       setErr(e.message)
@@ -152,15 +179,18 @@ export function NewJob({ proId, urgent }) {
     }
   }
 
+  const title = urgent ? '🚨 Urgencia' : proId ? `Solicitud a ${pro.data?.name?.split(' ')[0] || ''}` : 'Pedir presupuesto'
   return (
     <>
-      <Header title={urgent ? '🚨 Urgencia' : `Solicitud a ${pro.data?.name?.split(' ')[0] || ''}`} back />
+      <Header title={title} back />
       <main>
-        {urgent ? (
-          <p className="muted small">Avisamos a los profesionales disponibles de tu zona. El primero que acepta va para allá.</p>
-        ) : (
-          <p className="muted small">Solo este profesional recibirá tu solicitud. Si la rechaza, podrás enviarla a otro.</p>
-        )}
+        <p className="muted small">
+          {urgent
+            ? 'Avisamos a los profesionales disponibles de tu zona. El primero que acepta va para allá.'
+            : proId
+              ? 'Solo este profesional recibirá tu solicitud. Si no acepta, podrás enviarla a otros.'
+              : 'La enviamos a los 3 profesionales más cercanos. El primero que acepta se queda el trabajo. Si ninguno acepta, podrás enviarla a otros 3.'}
+        </p>
         <form className="form" onSubmit={submit}>
           <label>Tipo de trabajo
             <div className="cats sm">

@@ -1,13 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { CATEGORIAS, ZONAS, textoCobro, zonasDe } from '../config'
-import { Header, PhotoPicker, Stars, useSession, go } from '../ui'
+import { Header, PhotoPicker, Stars, useSession, go, Avatar, Verified } from '../ui'
 import { ZoneSelect } from './auth'
 import { MfaSettings } from './mfa'
 
 export function MyProfile() {
   const { me, refresh } = useSession()
-  const [f, setF] = useState({ name: me.name, phone: me.phone || '', zone: me.zone || '', zones: zonasDe(me), town: me.town || '', trades: me.trades || [], bio: me.bio || '', photos: me.photos || [] })
+  const [f, setF] = useState({ name: me.name, phone: me.phone || '', zone: me.zone || '', zones: zonasDe(me), town: me.town || '', trades: me.trades || [], bio: me.bio || '', photos: me.photos || [], avatar: me.avatar || null })
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
   const set = (k) => (v) => setF({ ...f, [k]: v?.target ? v.target.value : v })
@@ -19,7 +19,9 @@ export function MyProfile() {
     e.preventDefault()
     setErr('')
     try {
-      await api.updateProfile(isPro ? { ...f, zone: f.zones[0] || f.zone } : { name: f.name, phone: f.phone, zone: f.zone, town: f.town })
+      await api.updateProfile(
+        isPro ? { ...f, zone: f.zones[0] || f.zone } : { name: f.name, phone: f.phone, zone: f.zone, town: f.town, avatar: f.avatar },
+      )
       await refresh()
       setMsg('Guardado ✓')
       setTimeout(() => setMsg(''), 2000)
@@ -27,11 +29,14 @@ export function MyProfile() {
       setErr(e.message)
     }
   }
-  async function borrar() {
-    if (!confirm('¿Borrar tu cuenta? Se eliminan tu perfil, trabajos, mensajes y valoraciones. No se puede deshacer.')) return
+  async function changeAvatar(e) {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
     try {
-      await api.deleteAccount()
-      go('/')
+      const url = await api.uploadPhoto(file)
+      await api.updateProfile({ avatar: url })
+      setF({ ...f, avatar: url })
       refresh()
     } catch (e) {
       setErr(e.message)
@@ -47,14 +52,20 @@ export function MyProfile() {
     <>
       <Header title="Mi perfil" />
       <main>
-        <div className="card row">
-          <div>
-            <b>{me.name}</b>
+        <div className="card pro">
+          <label className="avatar-edit">
+            <Avatar p={{ ...me, avatar: f.avatar }} size="lg" />
+            <span>📷</span>
+            <input type="file" accept="image/*" hidden onChange={changeAvatar} />
+          </label>
+          <div className="grow">
+            <b>{me.name}</b> <Verified p={me} />
             <div className="small muted">{isPro ? 'Profesional' : 'Cliente'} · {me.email}</div>
+            <Stars value={me.rating} count={me.reviews_count} />
           </div>
-          <Stars value={me.rating} count={me.reviews_count} />
         </div>
-        {isPro && me.id && <button className="btn sm" onClick={() => go(`/pro/${me.id}`)}>Ver mi perfil público</button>}
+        {me.is_admin && <button className="btn" onClick={() => go('/admin')}>🛠️ Panel de administración</button>}
+        {isPro && <button className="btn sm" onClick={() => go(`/pro/${me.id}`)}>Ver y compartir mi perfil público</button>}
 
         <form className="form" onSubmit={save}>
           <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
@@ -90,13 +101,151 @@ export function MyProfile() {
           <button className="btn primary">{msg || 'Guardar'}</button>
         </form>
 
+        {isPro && <Verification />}
+        <PushSettings />
         <MfaSettings />
         <button className="btn" onClick={logout}>Cerrar sesión</button>
         <a className="btn link" href="#/legal">Privacidad y condiciones</a>
-        <button className="btn link danger-link" onClick={borrar}>Borrar mi cuenta</button>
-        {api.mode === 'demo' && (
-          <button className="btn link" onClick={async () => { await api.resetDemo(); go('/'); refresh() }}>Reiniciar demo (borra datos de prueba)</button>
-        )}
+        <button className="btn link danger-link" onClick={() => go('/borrar-cuenta')}>Borrar mi cuenta…</button>
+      </main>
+    </>
+  )
+}
+
+function Verification() {
+  const { me, refresh } = useSession()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  async function upload(e) {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    setBusy(true)
+    setErr('')
+    try {
+      await api.requestVerification(file)
+      await refresh()
+    } catch (e) {
+      setErr(e.message)
+    }
+    setBusy(false)
+  }
+  const st = me.verif_status
+  return (
+    <div className="card form">
+      <div className="row">
+        <b>Profesional verificado</b>
+        {st === 'verificado' && <span className="verified">✔ Verificado</span>}
+        {st === 'pendiente' && <span className="badge amber">En revisión</span>}
+        {st === 'rechazado' && <span className="badge grey">No verificado</span>}
+      </div>
+      {st !== 'verificado' && (
+        <>
+          <p className="small muted">
+            Sube tu alta de autónomo (certificado de situación censal de Hacienda, modelo 036/037 o recibo de autónomo) o, si eres empresa, el CIF. Lo revisamos y te ponemos la insignia, que te coloca por delante en las búsquedas. Solo lo ve el administrador.
+          </p>
+          {st === 'rechazado' && <p className="small error">No hemos podido verificar el documento anterior. Sube otro más claro.</p>}
+          <label className="btn">
+            {busy ? 'Subiendo…' : st === 'pendiente' ? 'Cambiar documento' : 'Subir documento (foto o PDF)'}
+            <input type="file" accept="image/*,application/pdf" hidden onChange={upload} />
+          </label>
+        </>
+      )}
+      {err && <p className="error">{err}</p>}
+    </div>
+  )
+}
+
+function PushSettings() {
+  const [m, setM] = useState(null)
+  const [on, setOn] = useState(null)
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    import('../lib/push').then(async (mod) => {
+      setM(mod)
+      setOn(await mod.pushActive())
+    })
+  }, [])
+  if (!m || on === null) return null
+  async function toggle() {
+    setErr('')
+    try {
+      if (on) await m.disablePush()
+      else await m.enablePush()
+      setOn(!on)
+    } catch (e) {
+      setErr(e.message)
+    }
+  }
+  return (
+    <div className="card form">
+      <div className="row">
+        <b>🔔 Avisos en este móvil</b>
+        <span className={'badge ' + (on ? 'green' : 'grey')}>{on ? 'Activados' : 'Desactivados'}</span>
+      </div>
+      {m.isIOS() && !m.isStandalone() && !on ? (
+        <p className="small muted">En iPhone: pulsa Compartir (□↑) › Añadir a pantalla de inicio, y abre Manitas desde ese icono para poder activarlos.</p>
+      ) : (
+        <button className="btn" onClick={toggle}>{on ? 'Desactivar' : 'Activar'}</button>
+      )}
+      {err && <p className="error">{err}</p>}
+    </div>
+  )
+}
+
+// Borrar cuenta: varios pasos para no hacerlo por error
+export function DeleteAccount() {
+  const { refresh } = useSession()
+  const [ok1, setOk1] = useState(false)
+  const [word, setWord] = useState('')
+  const [pw, setPw] = useState('')
+  const [code, setCode] = useState('')
+  const [mfa, setMfa] = useState(false)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    api.mfaStatus().then((s) => setMfa(s.enabled)).catch(() => {})
+  }, [])
+  const ready = ok1 && word.trim().toUpperCase() === 'BORRAR' && pw.length >= 6 && (!mfa || code.length === 6)
+
+  async function submit(e) {
+    e.preventDefault()
+    if (!ready) return
+    setBusy(true)
+    setErr('')
+    try {
+      await api.reauth(pw, code)
+      await api.deleteAccount()
+      go('/')
+      refresh()
+    } catch (e) {
+      setErr(e.message)
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <Header title="Borrar mi cuenta" back />
+      <main>
+        <form className="form" onSubmit={submit}>
+          <div className="card warn">
+            <b>Esto no se puede deshacer.</b> Se borrarán para siempre tu perfil, tus fotos, tus trabajos, los mensajes y las valoraciones (las que has hecho y las que has recibido).
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={ok1} onChange={(e) => setOk1(e.target.checked)} />
+            <span>Entiendo que perderé todos mis datos y no se pueden recuperar.</span>
+          </label>
+          <label><span>Escribe <b>BORRAR</b> para confirmar</span><input value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" /></label>
+          <label>Tu contraseña<input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></label>
+          {mfa && (
+            <label>Código de tu app de verificación
+              <input className="code" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+            </label>
+          )}
+          {err && <p className="error">{err}</p>}
+          <button className="btn danger" disabled={!ready || busy}>{busy ? 'Borrando…' : 'Borrar mi cuenta definitivamente'}</button>
+          <button type="button" className="btn" onClick={() => history.back()}>No, volver</button>
+        </form>
       </main>
     </>
   )

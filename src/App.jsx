@@ -1,13 +1,15 @@
 import { useEffect, useState, useCallback } from 'react'
 import { api } from './api'
-import { SessionCtx, useRoute, Loading } from './ui'
+import { SessionCtx, useRoute, Loading, go } from './ui'
 import { Login, NewPassword } from './pages/auth'
 import { Legal } from './pages/legal'
 import { MfaChallenge } from './pages/mfa'
 import { ClientHome, ProList, ProProfile, NewJob } from './pages/client'
 import { ProHome } from './pages/pro'
 import { Jobs, JobDetail } from './pages/jobs'
-import { MyProfile } from './pages/profile'
+import { MyProfile, DeleteAccount } from './pages/profile'
+import { Admin } from './pages/admin'
+import { refreshPush } from './lib/push'
 
 export default function App() {
   const [me, setMe] = useState(undefined)
@@ -28,30 +30,45 @@ export default function App() {
     return () => sub?.unsubscribe()
   }, [refresh])
   const { path, query } = useRoute()
+  const seg = path.split('/').filter(Boolean)
 
-  if (path === '/legal') return <div className="page"><Legal /></div>
+  // Al entrar: renovar avisos y volver a donde quería ir (p. ej. desde un perfil compartido)
+  useEffect(() => {
+    if (!me?.id) return
+    refreshPush()
+    const next = sessionStorage.getItem('after_login')
+    if (next) {
+      sessionStorage.removeItem('after_login')
+      go(next)
+    }
+  }, [me?.id])
+
+  // Páginas públicas (sin cuenta)
+  if (path === '/legal') return <div className="page"><SessionCtx.Provider value={me ? { me, refresh } : null}><Legal /></SessionCtx.Provider></div>
   if (me === undefined) return <Loading />
+  if (seg[0] === 'p' && !me?.id) return <div className="page"><SessionCtx.Provider value={null}><ProProfile id={seg[1]} /></SessionCtx.Provider></div>
+
   if (me?.needsMfa) return <MfaChallenge onDone={refresh} />
   if (recovery && me) return <NewPassword onDone={() => { setRecovery(false); location.hash = '/' }} />
   if (!me) return <Login onDone={refresh} />
 
-  const seg = path.split('/').filter(Boolean)
   let page
   switch (seg[0]) {
     case 'pros': page = <ProList query={query} />; break
-    case 'pro': page = <ProProfile id={seg[1]} />; break
-    case 'nuevo': page = <NewJob proId={seg[1]} />; break
+    case 'pro': case 'p': page = <ProProfile id={seg[1]} />; break
+    case 'nuevo': page = <NewJob proId={seg[1]} query={query} />; break
     case 'urgencia': page = <NewJob urgent />; break
     case 'trabajos': page = <Jobs />; break
     case 'trabajo': page = <JobDetail id={seg[1]} />; break
     case 'perfil': page = <MyProfile />; break
+    case 'borrar-cuenta': page = <DeleteAccount />; break
+    case 'admin': page = me.is_admin ? <Admin /> : null; break
     default: page = me.role === 'pro' ? <ProHome /> : <ClientHome />
   }
   const tab = seg[0] === 'trabajos' || seg[0] === 'trabajo' ? 't' : seg[0] === 'perfil' ? 'p' : 'h'
 
   return (
     <SessionCtx.Provider value={{ me, refresh }}>
-      {api.mode === 'demo' && <div className="demo-bar">MODO DEMO · datos solo en este móvil</div>}
       <div className="page" key={path}>{page}</div>
       <nav className="tabbar">
         <a href="#/" className={tab === 'h' ? 'on' : ''}><span>🏠</span>Inicio</a>

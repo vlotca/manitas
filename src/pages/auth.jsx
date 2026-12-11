@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { APP_NAME, ZONAS } from '../config'
-import { useLoad } from '../ui'
 
 export function ZoneSelect({ value, onChange, required, placeholder = 'Elige tu zona' }) {
   return (
@@ -47,7 +46,6 @@ export function Login({ onDone }) {
   const [busy, setBusy] = useState(false)
   const [acepta, setAcepta] = useState(false)
   const set = (k) => (e) => setF({ ...f, [k]: e.target?.value ?? e })
-  const demoUsers = useLoad(() => (api.mode === 'demo' ? api.demoUsers() : []), [])
 
   async function submit(e) {
     e.preventDefault()
@@ -85,6 +83,9 @@ export function Login({ onDone }) {
         <p>Reparaciones y reformas pequeñas en Madrid y alrededores</p>
       </div>
 
+      {sessionStorage.getItem('after_login') && (
+        <p className="card small">Entra o crea una cuenta gratis para enviar tu solicitud.</p>
+      )}
       <div className="tabs">
         <button className={tab === 'entrar' ? 'on' : ''} onClick={() => setTab('entrar')}>Entrar</button>
         <button className={tab === 'registro' ? 'on' : ''} onClick={() => setTab('registro')}>Crear cuenta</button>
@@ -109,7 +110,7 @@ export function Login({ onDone }) {
           </>
         )}
         <label>Email<input type="email" value={f.email} onChange={set('email')} required autoComplete="email" /></label>
-        {api.mode !== 'demo' && tab !== 'olvido' && (
+        {tab !== 'olvido' && (
           <label>Contraseña<input type="password" value={f.password} onChange={set('password')} required minLength={6} autoComplete={tab === 'entrar' ? 'current-password' : 'new-password'} /></label>
         )}
         {tab === 'registro' && (
@@ -123,7 +124,7 @@ export function Login({ onDone }) {
         <button className="btn primary" disabled={busy}>
           {busy ? '…' : tab === 'entrar' ? 'Entrar' : tab === 'olvido' ? 'Enviar enlace' : 'Crear cuenta'}
         </button>
-        {api.mode !== 'demo' && tab === 'entrar' && (
+        {tab === 'entrar' && (
           <button type="button" className="btn link" onClick={() => { setTab('olvido'); setErr(''); setMsg('') }}>¿Has olvidado tu contraseña?</button>
         )}
         {tab === 'olvido' && (
@@ -132,18 +133,6 @@ export function Login({ onDone }) {
       </form>
       <p className="center small"><a href="#/legal">Privacidad y condiciones</a></p>
 
-      {api.mode === 'demo' && (
-        <div className="card">
-          <p className="small"><b>Modo demo:</b> los datos se guardan solo en este móvil. Entra rápido como:</p>
-          <div className="demo-users">
-            {demoUsers.data?.map((u) => (
-              <button key={u.id} className="chip" onClick={async () => { await api.loginAs(u.id); onDone() }}>
-                {u.role === 'pro' ? '🛠️' : '🙋'} {u.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   )
 }

@@ -1,30 +1,27 @@
 import { useEffect, useRef } from 'react'
 import { api } from '../api'
 import { catNombre, zonasDe } from '../config'
-import { Header, useLoad, useSession, go } from '../ui'
+import { Header, useLoad, useSession, go, PushCard } from '../ui'
 import { JobRow } from './jobs'
 
 export function ProHome() {
   const { me, refresh } = useSession()
   const urg = useLoad(() => (me.available ? api.listOpenUrgencias() : []), [me.available], 10000)
+  const offers = useLoad(() => api.listMyOffers(), [], 10000)
   const jobs = useLoad(() => api.listMyJobs(), [], 15000)
-  const pendientes = (jobs.data || []).filter((j) => j.status === 'pendiente')
   const enCurso = (jobs.data || []).filter((j) => j.status === 'aceptado')
+  const solicitudes = (offers.data || []).filter((o) => o.job?.status === 'pendiente')
 
-  // Vibra y avisa cuando entra una urgencia nueva
+  // Vibra cuando entra algo nuevo con la app abierta
   const seen = useRef(null)
   useEffect(() => {
-    if (!urg.data) return
-    const ids = urg.data.map((j) => j.id)
-    if (seen.current && ids.some((id) => !seen.current.includes(id))) {
-      navigator.vibrate?.([300, 100, 300])
-      if (window.Notification?.permission === 'granted') new Notification('🚨 Nueva urgencia cerca de ti')
-    }
+    if (!urg.data || !offers.data) return
+    const ids = [...urg.data.map((j) => j.id), ...offers.data.map((o) => o.id)]
+    if (seen.current && ids.some((id) => !seen.current.includes(id))) navigator.vibrate?.([300, 100, 300])
     seen.current = ids
-  }, [urg.data])
+  }, [urg.data, offers.data])
 
   async function toggle() {
-    if (!me.available && window.Notification?.permission === 'default') Notification.requestPermission()
     await api.updateProfile({ available: !me.available })
     refresh()
   }
@@ -36,9 +33,10 @@ export function ProHome() {
       <main>
         {incompleto && (
           <div className="card warn" onClick={() => go('/perfil')}>
-            Completa tu perfil (oficios y zona) para recibir trabajos. <b>Ir al perfil ›</b>
+            Completa tu perfil (oficios y zonas) para recibir trabajos. <b>Ir al perfil ›</b>
           </div>
         )}
+        <PushCard text="Activa los avisos para recibir solicitudes y urgencias aunque tengas la app cerrada." />
         <button className={'avail ' + (me.available ? 'on' : '')} onClick={toggle}>
           <span className="sw" />
           <div>
@@ -60,9 +58,9 @@ export function ProHome() {
           </>
         )}
 
-        <h2>Solicitudes para ti ({pendientes.length})</h2>
-        {pendientes.length === 0 && <p className="muted small">Sin solicitudes pendientes.</p>}
-        {pendientes.map((j) => <JobRow key={j.id} j={j} />)}
+        <h2>Solicitudes para ti ({solicitudes.length})</h2>
+        {solicitudes.length === 0 && <p className="muted small">Sin solicitudes pendientes.</p>}
+        {solicitudes.map((o) => <JobRow key={o.id} j={o.job} badge={<span className="badge amber">Nueva</span>} />)}
 
         {enCurso.length > 0 && (
           <>

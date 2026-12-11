@@ -70,3 +70,9 @@ export const LEGAL = {
     return textoCobro()
   },
 }
+
+// Clave pública para avisos push (la privada está solo en Supabase)
+export const VAPID_PUBLIC_KEY = 'BEScRZO_6dBdHQr49RfH9z7ErMwltKidrDFORId4ksmrc6d7NRZNqouB0-MaKVoRDN0wxNbleJMIvDrWwksPRSQ'
+
+// Horas que tiene un profesional para responder una solicitud (igual que offer_hours() en la base de datos)
+export const HORAS_OFERTA = 24
