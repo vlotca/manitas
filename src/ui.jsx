@@ -204,6 +204,29 @@ export function PushCard({ text }) {
   )
 }
 
+// Guardar / quitar un profesional de "Mis profesionales"
+export function FavButton({ proId, block }) {
+  const fav = useLoad(() => api.isFavorite(proId), [proId])
+  const [busy, setBusy] = useState(false)
+  if (fav.error || (fav.loading && fav.data === null)) return null
+  const on = !!fav.data
+  const toggle = async (e) => {
+    e?.stopPropagation()
+    setBusy(true)
+    try {
+      await api.setFavorite(proId, !on)
+      fav.reload()
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <button className={'btn ' + (on ? 'fav on' : 'fav') + (block ? '' : ' sm')} disabled={busy} onClick={toggle}>
+      {on ? '★ En mis profesionales' : '☆ Guardar en mis profesionales'}
+    </button>
+  )
+}
+
 // Denunciar o bloquear a otro usuario
 export function ReportBlock({ targetId, jobId }) {
   const [open, setOpen] = useState(null)

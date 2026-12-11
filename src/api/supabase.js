@@ -122,6 +122,21 @@ export function makeSupabaseApi(url, key) {
         .filter((p) => !blocked.includes(p.id))
         .sort((a, b) => (b.verif_status === 'verificado') - (a.verif_status === 'verificado') || (b.rating || 0) - (a.rating || 0))
     },
+    // ─── Mis profesionales (cartera del cliente) ───
+    async listFavorites() {
+      const favs = ok(await sb.from('favorites').select('pro_id').order('created_at', { ascending: false }))
+      if (!favs.length) return []
+      const ids = favs.map((f) => f.pro_id)
+      const rows = ok(await sb.from('profiles_rated').select('*').in('id', ids))
+      return ids.map((id) => rows.find((r) => r.id === id)).filter(Boolean)
+    },
+    async isFavorite(proId) {
+      return !!ok(await sb.from('favorites').select('pro_id').eq('pro_id', proId).maybeSingle())
+    },
+    async setFavorite(proId, on) {
+      if (on) ok(await sb.from('favorites').upsert({ client_id: await uidNow(), pro_id: proId }, { ignoreDuplicates: true }))
+      else ok(await sb.from('favorites').delete().eq('pro_id', proId))
+    },
     async uploadPhoto(file, bucket = 'fotos') {
       const id = await uidNow()
       const isImg = file.type.startsWith('image/')

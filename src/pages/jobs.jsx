@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { catNombre, catIcono, URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, HORAS_OFERTA, MINUTOS_URGENCIA, lugar } from '../config'
-import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading, Avatar, Verified, ReportBlock } from '../ui'
+import { Header, StatusBadge, Gallery, Stars, StarInput, useLoad, useSession, go, fecha, Loading, Avatar, Verified, ReportBlock, FavButton } from '../ui'
 
 export function JobRow({ j, badge }) {
   return (
@@ -134,6 +134,7 @@ export function JobDetail({ id }) {
             {chatOpen && phone.data && <a className="btn sm" href={`tel:${phone.data.replace(/\s/g, '')}`} onClick={(e) => e.stopPropagation()}>📞</a>}
           </div>
         )}
+        {isClient && other.data?.role === 'pro' && chatOpen && <FavButton proId={other.data.id} block />}
 
         <div className="actions">
           {myOffer.data?.status === 'pendiente' && (

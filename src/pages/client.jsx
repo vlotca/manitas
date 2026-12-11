@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { CATEGORIAS, URGENCIA, PRECIO_URGENCIA, TEXTO_PRECIO_URGENCIA, conIva, catNombre, catIcono, lugar, zonasDe } from '../config'
-import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock } from '../ui'
+import { Header, Stars, PhotoPicker, Gallery, useLoad, useSession, go, Loading, Avatar, Verified, PushCard, ReportBlock, FavButton } from '../ui'
 import { ZoneSelect } from './auth'
 import { JobRow } from './jobs'
 
@@ -9,6 +9,7 @@ export function ClientHome() {
   const { me } = useSession()
   const jobs = useLoad(() => api.listMyJobs(), [], 15000)
   const activos = (jobs.data || []).filter((j) => ['pendiente', 'abierta', 'aceptado', 'caducada'].includes(j.status))
+  const favs = useLoad(() => api.listFavorites(), [])
   return (
     <>
       <Header title={`Hola, ${me.name.split(' ')[0]}`} />
@@ -33,6 +34,15 @@ export function ClientHome() {
           <>
             <h2>Tus trabajos en curso</h2>
             {activos.map((j) => <JobRow key={j.id} j={j} />)}
+          </>
+        )}
+
+        {favs.data?.length > 0 && (
+          <>
+            <h2>⭐ Mis profesionales</h2>
+            {favs.data.map((p) => (
+              <ProCard key={p.id} p={p} action={<button className="btn sm primary" onClick={(e) => { e.stopPropagation(); go(`/nuevo/${p.id}`) }}>Pedir</button>} />
+            ))}
           </>
         )}
       </main>
@@ -70,7 +80,7 @@ export function ProList({ query }) {
   )
 }
 
-export function ProCard({ p }) {
+export function ProCard({ p, action }) {
   return (
     <div className="card pro" onClick={() => go(`/pro/${p.id}`)}>
       <Avatar p={p} />
@@ -80,6 +90,7 @@ export function ProCard({ p }) {
         <div className="small muted">📍 {lugar(p)} · {p.trades.map(catIcono).join(' ')}</div>
       </div>
       {p.available && <span className="dot" title="Disponible" />}
+      {action}
     </div>
   )
 }
@@ -120,6 +131,7 @@ export function ProProfile({ id }) {
           <p className="small muted">Trabaja en: {zonasDe(x).join(', ')}</p>
           {x.bio && <p>{x.bio}</p>}
         </div>
+        {me?.role === 'cliente' && !mine && <FavButton proId={x.id} block />}
         {mine && <button className="btn whatsapp" onClick={share}>Compartir mi perfil por WhatsApp</button>}
         {x.photos?.length > 0 && (<><h2>Trabajos realizados</h2><Gallery photos={x.photos} /></>)}
         <h2>Valoraciones</h2>

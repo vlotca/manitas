@@ -175,3 +175,7 @@ input.code { font-size: 1.6rem; letter-spacing: 0.4em; text-align: center; }
 .avatar-edit span { position: absolute; right: -4px; bottom: -4px; background: #fff; border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; font-size: 0.8rem; box-shadow: 0 1px 3px #0003; }
 label.btn { cursor: pointer; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.btn.fav { background: #fff; border: 1px solid var(--line); color: inherit; width: 100%; margin-bottom: 10px; }
+.btn.fav.sm { width: auto; }
+.btn.fav.on { border-color: #f5b301; background: #fff8e1; }
+.card.pro .btn.sm { flex-shrink: 0; }
