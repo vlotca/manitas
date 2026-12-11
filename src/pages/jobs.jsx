@@ -11,6 +11,7 @@ export function JobRow({ j, badge }) {
         <b>{j.type === 'urgencia' ? '🚨 ' : ''}{catNombre(j.category)}</b>
         <div className="small muted ellipsis">{j.description}</div>
         <div className="small muted">📍 {lugar(j)} · {fecha(j.created_at)}</div>
+        {j.disponible && <div className="job-disp ellipsis">🕒 {j.disponible}</div>}
       </div>
       {badge || <StatusBadge status={j.status} />}
     </div>
@@ -56,6 +57,7 @@ export function JobDetail({ id }) {
   const offers = useLoad(() => (j && isClient && j.type === 'directa' ? api.listOffers(j.id) : null), [j?.id, j?.status, isClient], 15000)
   const myOffer = useLoad(() => (j && !isClient && j.type === 'directa' && j.status === 'pendiente' ? api.myOfferFor(j.id) : null), [j?.id, j?.status, isClient])
   const [err, setErr] = useState(() => sessionStorage.getItem('job_msg_' + id) || '')
+  const [confirmar, setConfirmar] = useState('')
 
   if (!j) return <><Header title="Trabajo" back />{job.loading ? <Loading /> : <p className="pad">No encontrado o ya no disponible.</p>}</>
 
@@ -184,17 +186,31 @@ export function JobDetail({ id }) {
         {j.cumplido === false && <p className="small center muted">El cliente indicó que no se cumplió el plazo.</p>}
 
         <div className="actions">
-          {myOffer.data?.status === 'pendiente' && (
+          {myOffer.data?.status === 'pendiente' && !confirmar && (
             <>
-              {URGENCIA.find((u) => u.id === j.urgency)?.horas > 0 && (
-                <p className="small warn-text">⏱ Si aceptas, te comprometes a ir {j.urgency === 'pronto' ? 'en 48 h' : 'en 7 días'}. Si el cliente indica que no fuiste, durante 60 días recibirás las solicitudes después que los demás.</p>
-              )}
-              <button className="btn primary" onClick={takeOffer}>Aceptar el trabajo</button>
+              <button className="btn primary" onClick={() => setConfirmar('oferta')}>Aceptar el trabajo</button>
               <button className="btn" onClick={() => act(() => api.rejectOffer(myOffer.data.id))}>Rechazar</button>
               <p className="small muted center">Se ha enviado a varios profesionales: el primero que acepta se lo queda.</p>
             </>
           )}
-          {!isClient && j.status === 'abierta' && minutosRestantes(j) > 0 && <button className="btn danger" onClick={takeUrgencia}>Me lo quedo · voy para allá</button>}
+          {!isClient && j.status === 'abierta' && minutosRestantes(j) > 0 && !confirmar && (
+            <button className="btn danger" onClick={() => setConfirmar('urgencia')}>Me lo quedo · voy para allá</button>
+          )}
+          {confirmar && (
+            <div className="card confirm-box">
+              <b>Antes de aceptar, revisa que puedes:</b>
+              {j.disponible && <div>🕒 <b>{j.type === 'urgencia' ? 'El cliente está disponible:' : 'El cliente puede recibirte:'}</b> {j.disponible}</div>}
+              {j.type === 'urgencia' && <div>🚨 Es una urgencia: tienes que salir ya. Precio: {j.price} € + IVA la primera hora.</div>}
+              {URGENCIA.find((u) => u.id === j.urgency)?.horas > 0 && j.type !== 'urgencia' && (
+                <div>⏱ Te comprometes a ir {j.urgency === 'pronto' ? 'en 48 h' : 'en 7 días'}. Si no cumples, durante 60 días recibirás las solicitudes después que los demás.</div>
+              )}
+              {address.data && <div>🏠 {address.data}</div>}
+              <button className="btn primary" onClick={() => { const t = confirmar; setConfirmar(''); t === 'urgencia' ? takeUrgencia() : takeOffer() }}>
+                ✓ Sí, puedo en ese horario. Acepto
+              </button>
+              <button className="btn" onClick={() => setConfirmar('')}>Volver</button>
+            </div>
+          )}
           {isClient && ['pendiente', 'abierta'].includes(j.status) && (
             <button className="btn" onClick={() => confirm('¿Cancelar la solicitud?') && act(() => api.setStatus(j.id, 'cancelado'))}>Cancelar solicitud</button>
           )}

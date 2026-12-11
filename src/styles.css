@@ -216,3 +216,5 @@ button.link { background: none; border: 0; padding: 0; color: var(--or); text-de
 .ventana-head .grow { display: flex; flex-direction: column; }
 .ventana-body { padding: 0 14px 12px; display: flex; flex-direction: column; gap: 10px; }
 .ventana-body .chips { margin-top: 0; }
+.confirm-box { border: 2px solid var(--or); background: var(--or2); display: flex; flex-direction: column; gap: 8px; font-size: 0.92rem; }
+.job-disp { font-size: 0.82rem; color: var(--ink); margin-top: 2px; }
