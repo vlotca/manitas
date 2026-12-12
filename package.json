@@ -1,7 +1,7 @@
 {
   "name": "manitas",
   "version": "1.0.0",
-  "description": "Manitas: reparaciones y reformas pequeñas (PWA)",
+  "description": "Socorrón: reparaciones y reformas pequeñas (PWA)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

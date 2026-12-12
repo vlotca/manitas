@@ -1,5 +1,5 @@
 // Service worker: instalar la app, abrirla sin conexión y recibir avisos.
-const CACHE = 'manitas-v4'
+const CACHE = 'manitas-v5'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './logo.svg']
 self.addEventListener('install', (e) => {
   self.skipWaiting()
@@ -43,10 +43,10 @@ self.addEventListener('push', (e) => {
   try {
     d = e.data.json()
   } catch {
-    d = { title: 'Manitas', body: e.data?.text() }
+    d = { title: 'Socorrón', body: e.data?.text() }
   }
   e.waitUntil(
-    self.registration.showNotification(d.title || 'Manitas', {
+    self.registration.showNotification(d.title || 'Socorrón', {
       body: d.body || '',
       icon: 'icon-192.png',
       badge: 'icon-192.png',

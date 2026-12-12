@@ -1,6 +1,6 @@
 // ─── Ajustes de negocio: todo lo que se puede cambiar sin tocar el resto ───
 
-export const APP_NAME = 'Manitas'
+export const APP_NAME = 'Socorrón'
 
 export const CATEGORIAS = [
   { id: 'fontaneria', nombre: 'Fontanería', icono: '🚰' },
@@ -128,7 +128,7 @@ export const LEGAL = {
   nif: 'Y1960136K',
   domicilio: 'C/ Abad Juan Catalán 22, 28032 Madrid',
   email: 'sllotca+manitas@gmail.com',
-  fecha: '11 de diciembre de 2026',
+  fecha: '12 de diciembre de 2026',
   diasBackup: 7, // Supabase guarda copias diarias como máximo 7 días (plan Pro); en el plan gratis no hay copias accesibles
   get cobro() {
     return textoCobro()

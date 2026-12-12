@@ -24,7 +24,7 @@ export function MfaChallenge({ onDone }) {
       <div className="brand"><img className="logo" src="./logo.svg" alt="" /><h1>{APP_NAME}</h1></div>
       <form onSubmit={submit} className="card form">
         <b>Verificación en 2 pasos</b>
-        <p className="small muted">Abre tu app de códigos (Google Authenticator, Microsoft Authenticator…) y escribe el código de 6 cifras de Manitas.</p>
+        <p className="small muted">Abre tu app de códigos (Google Authenticator, Microsoft Authenticator…) y escribe el código de 6 cifras de Socorrón.</p>
         <input className="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} autoFocus required />
         {err && <p className="error">{err}</p>}
         <button className="btn primary" disabled={busy || code.length !== 6}>{busy ? '…' : 'Verificar'}</button>

@@ -199,7 +199,7 @@ export function PushCard({ text }) {
     <div className="card push">
       <b>🔔 Avisos</b>
       {state === 'ios' ? (
-        <p className="small">Para recibir avisos en iPhone: pulsa <b>Compartir</b> (□↑) › <b>Añadir a pantalla de inicio</b>, y abre Manitas desde ese icono.</p>
+        <p className="small">Para recibir avisos en iPhone: pulsa <b>Compartir</b> (□↑) › <b>Añadir a pantalla de inicio</b>, y abre Socorrón desde ese icono.</p>
       ) : (
         <>
           <p className="small">{text}</p>

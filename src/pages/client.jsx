@@ -106,7 +106,7 @@ export function ProProfile({ id }) {
   const x = p.data
   const mine = me?.id === x.id
   const link = `${location.origin}${location.pathname}#/p/${x.id}`
-  const shareText = `${nombreCompleto(x)} · ${x.trades.map(catNombre).join(', ')} en ${zonasDe(x).join(', ')}. Pídeme presupuesto en Manitas:`
+  const shareText = `${nombreCompleto(x)} · ${x.trades.map(catNombre).join(', ')} en ${zonasDe(x).join(', ')}. Pídeme presupuesto en Socorrón:`
   const pedir = () => {
     if (me) return go(`/nuevo/${x.id}`)
     sessionStorage.setItem('after_login', `/nuevo/${x.id}`)
@@ -146,7 +146,7 @@ export function ProProfile({ id }) {
             <button className="btn primary" onClick={pedir}>Pedir presupuesto a {x.name.split(' ')[0]}</button>
           </div>
         )}
-        {!me && <p className="center small muted">Manitas · reparaciones y reformas · <a href="#/legal">Privacidad</a></p>}
+        {!me && <p className="center small muted">Socorrón · reparaciones y reformas · <a href="#/legal">Privacidad</a></p>}
       </main>
     </>
   )
@@ -288,7 +288,7 @@ export function ShareBox({ link, text, title }) {
     { n: 'WhatsApp', c: 'wa', href: `https://wa.me/?text=${t}%20${u}` },
     { n: 'Facebook', c: 'fb', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
     { n: 'X', c: 'x', href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
-    { n: 'Email', c: 'em', href: `mailto:?subject=${encodeURIComponent(title + ' en Manitas')}&body=${t}%20${u}` },
+    { n: 'Email', c: 'em', href: `mailto:?subject=${encodeURIComponent(title + ' en Socorrón')}&body=${t}%20${u}` },
   ]
   const copiar = async (para) => {
     try {

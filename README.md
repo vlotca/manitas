@@ -1,4 +1,4 @@
-# Manitas
+# Socorrón (antes Manitas)
 
 Web app móvil (PWA) para reparaciones y reformas pequeñas en Madrid y alrededores.
 Clientes piden trabajos (solicitud exclusiva a un profesional o URGENCIA a los cercanos disponibles),

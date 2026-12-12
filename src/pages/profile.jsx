@@ -188,7 +188,7 @@ function PushSettings() {
         <span className={'badge ' + (on ? 'green' : 'grey')}>{on ? 'Activados' : 'Desactivados'}</span>
       </div>
       {m.isIOS() && !m.isStandalone() && !on ? (
-        <p className="small muted">En iPhone: pulsa Compartir (□↑) › Añadir a pantalla de inicio, y abre Manitas desde ese icono para poder activarlos.</p>
+        <p className="small muted">En iPhone: pulsa Compartir (□↑) › Añadir a pantalla de inicio, y abre Socorrón desde ese icono para poder activarlos.</p>
       ) : (
         <button className="btn" onClick={toggle}>{on ? 'Desactivar' : 'Activar'}</button>
       )}
