@@ -1,3 +1,4 @@
+import { InviteCard } from './invite'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { CATEGORIAS, textoCobro, zonasDe, nombreZona } from '../config'
@@ -69,6 +70,7 @@ export function MyProfile() {
         </div>
         {me.is_admin && <button className="btn" onClick={() => go('/admin')}>🛠️ Panel de administración</button>}
         {isPro && <button className="btn sm" onClick={() => go(`/pro/${me.id}`)}>Ver y compartir mi perfil público</button>}
+        <InviteCard />
 
         <form className="form" onSubmit={save}>
           <label>Nombre<input value={f.name} onChange={set('name')} required /></label>

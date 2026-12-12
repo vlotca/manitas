@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
+import { RefField } from './invite'
 import { APP_NAME, ZONAS, nombreZona } from '../config'
 
 export function ZoneSelect({ value, onChange, required, placeholder = 'Elige provincia' }) {
@@ -39,8 +40,9 @@ export function NewPassword({ onDone }) {
 }
 
 export function Login({ onDone }) {
-  const [tab, setTab] = useState('entrar')
-  const [f, setF] = useState({ email: '', password: '', name: '', role: 'cliente', zone: '' })
+  const refGuardado = sessionStorage.getItem('ref') || ''
+  const [tab, setTab] = useState(refGuardado ? 'registro' : 'entrar')
+  const [f, setF] = useState({ email: '', password: '', name: '', role: 'cliente', zone: '', ref: refGuardado })
   const [err, setErr] = useState('')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -61,6 +63,7 @@ export function Login({ onDone }) {
       if (tab === 'entrar') await api.signIn(f)
       else {
         const r = await api.signUp(f)
+        sessionStorage.removeItem('ref')
         if (r?.needsConfirm) {
           setMsg('Te hemos enviado un email para confirmar la cuenta. Ábrelo y luego entra aquí.')
           setTab('entrar')
@@ -106,6 +109,7 @@ export function Login({ onDone }) {
             </div>
             <label>Nombre<input value={f.name} onChange={set('name')} required /></label>
             {f.role === 'pro' && <label>Provincia donde trabajas<ZoneSelect value={f.zone} onChange={set('zone')} required /></label>}
+            <RefField value={f.ref} onChange={set('ref')} />
           </>
         )}
         <label>Email<input type="email" value={f.email} onChange={set('email')} required autoComplete="email" /></label>

@@ -105,7 +105,7 @@ export function ProProfile({ id }) {
   if (!p.data) return <><Header title="" back={!!me} />{p.loading ? <Loading /> : <p className="pad">No encontrado</p>}</>
   const x = p.data
   const mine = me?.id === x.id
-  const link = `${location.origin}${location.pathname}#/p/${x.id}`
+  const link = `${location.origin}${location.pathname}#/p/${x.id}${mine && me.ref_code ? '?ref=' + me.ref_code : ''}`
   const shareText = `${nombreCompleto(x)} · ${x.trades.map(catNombre).join(', ')} en ${zonasDe(x).join(', ')}. Pídeme presupuesto en Socorrón:`
   const pedir = () => {
     if (me) return go(`/nuevo/${x.id}`)

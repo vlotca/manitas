@@ -220,3 +220,8 @@ button.link { background: none; border: 0; padding: 0; color: var(--or); text-de
 .confirm-box { border: 2px solid var(--or); background: var(--or2); display: flex; flex-direction: column; gap: 8px; font-size: 0.92rem; }
 .job-disp { font-size: 0.82rem; color: var(--ink); margin-top: 2px; }
 .disp-box { display: flex; gap: 10px; align-items: center; background: #eef6ff; border: 1px solid #b9d7ff; border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 1.3rem; } .disp-box > span { display: flex; flex-direction: column; font-size: 0.95rem; } .disp-box .small { color: #1d4fa8; }
+.invite { gap: 8px; display: flex; flex-direction: column; }
+.invite-code { font-size: 1.6rem; font-weight: 800; letter-spacing: 2px; text-align: center; background: var(--or2); color: var(--or); border-radius: 10px; padding: 10px; user-select: all; }
+.invite-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.invite-qr img { width: 180px; height: 180px; border-radius: 8px; border: 1px solid var(--line); }
+.invite-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; }

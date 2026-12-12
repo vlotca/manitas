@@ -37,11 +37,11 @@ export function makeSupabaseApi(url, key) {
       const admin = ok(await sb.rpc('is_admin'))
       return { ...me, ...r, is_admin: admin }
     },
-    async signUp({ email, password, name, role, zone }) {
+    async signUp({ email, password, name, role, zone, ref }) {
       const { data, error } = await sb.auth.signUp({
         email,
         password,
-        options: { data: { name, role, zone }, emailRedirectTo: location.origin + location.pathname },
+        options: { data: { name, role, zone, ...(ref?.trim() ? { ref: ref.trim().toUpperCase() } : {}) }, emailRedirectTo: location.origin + location.pathname },
       })
       if (error) throw new Error(error.message)
       if (!data.session) return { needsConfirm: true }
@@ -237,6 +237,12 @@ export function makeSupabaseApi(url, key) {
     },
     async marcarCumplido(jobId, ok_) {
       ok(await sb.rpc('marcar_cumplido', { job: jobId, ok: ok_ }))
+    },
+    async misInvitaciones() {
+      return ok(await sb.rpc('mis_invitaciones'))
+    },
+    async refInfo(code) {
+      return ok(await sb.rpc('ref_info', { code }))
     },
     async getAddress(jobId) {
       return ok(await sb.rpc('job_address_for', { job: jobId }))

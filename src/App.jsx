@@ -34,6 +34,13 @@ export default function App() {
   const { path, query } = useRoute()
   const seg = path.split('/').filter(Boolean)
 
+  // Enlace de invitación (#/r/CODIGO o ?ref=CODIGO): se guarda el código para el registro
+  const refUrl = seg[0] === 'r' ? seg[1] : query.get('ref')
+  useEffect(() => {
+    if (refUrl && /^[A-Za-z]{4}-\d{4}$/.test(refUrl)) sessionStorage.setItem('ref', refUrl.toUpperCase())
+    if (seg[0] === 'r') go('/')
+  }, [refUrl]) // eslint-disable-line
+
   // Al entrar: renovar avisos y volver a donde quería ir (p. ej. desde un perfil compartido)
   useEffect(() => {
     if (!me?.id) return
