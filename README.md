@@ -4,7 +4,7 @@ Web app móvil (PWA) para reparaciones y reformas pequeñas en Madrid y alrededo
 Clientes piden trabajos (solicitud exclusiva a un profesional o URGENCIA a los cercanos disponibles),
 los profesionales aceptan o rechazan, chatean y se valoran mutuamente.
 
-**App:** https://vlotca.github.io/manitas/ (en el móvil: menú del navegador › "Añadir a pantalla de inicio")
+**App:** https://vlotca.github.io/socorron/ (en el móvil: menú del navegador › "Añadir a pantalla de inicio")
 
 ## Modos
 - **Demo** (sin claves): datos guardados en el propio navegador, con profesionales de ejemplo.
@@ -13,7 +13,7 @@ los profesionales aceptan o rechazan, chatean y se valoran mutuamente.
 ## Puesta en marcha de Supabase
 1. Crear proyecto en https://supabase.com (región EU).
 2. SQL Editor › pegar `supabase/schema.sql` › Run.
-3. Authentication › URL Configuration › Site URL = `https://vlotca.github.io/manitas/`.
+3. Authentication › URL Configuration › Site URL = `https://vlotca.github.io/socorron/`.
 4. Poner Project URL y clave publishable en `.env.production`.
 
 ## Ajustes de negocio
